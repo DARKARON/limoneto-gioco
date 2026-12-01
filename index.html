@@ -54,7 +54,7 @@
   <script src="gioco/regole.js?v=3"></script>
   <script src="gioco/modelli.js"></script>
   <script src="gioco/consegna.js"></script>
-  <script src="gioco/motore.js?v=124"></script>
+  <script src="gioco/motore.js?v=126"></script>
   <script src="gioco/ambiente.js"></script>
   <script src="gioco/suoni.js"></script>
   <script src="gioco/potatura3d.js?v=90"></script>
@@ -600,7 +600,7 @@
       <div style="position:relative;width:min(420px,100%);max-height:100%;overflow-y:auto;background:var(--color-bg);box-shadow:var(--shadow-lg);border-radius:var(--radius-md);padding:28px 30px;box-sizing:border-box;display:flex;flex-direction:column;gap:var(--space-2)">
         <button class="btn btn-ghost" onClick="{{ toggliPausa }}" aria-label="Chiudi" style="position:absolute;top:10px;right:10px;width:44px;height:44px;padding:0;color:#ffffff;font-size:24px;z-index:2"><i class="ph-duotone ph-x"></i></button>
         <div style="font-family:var(--font-heading);font-weight:600;font-size:32px;margin-bottom:6px">Pausa</div>
-        <div style="margin:-6px 0 4px;font-size:13px;color:var(--color-text)">Versione 146 · 1 dicembre 2026</div>
+        <div style="margin:-6px 0 4px;font-size:13px;color:var(--color-text)">Versione 148 · 1 dicembre 2026</div>
         <button class="btn btn-primary" onClick="{{ toggliPausa }}" style="font-size:18px;min-height:52px">{{ pausaTorna }}</button>
         <button class="btn btn-secondary" onClick="{{ apriBottega }}" style="font-size:18px;min-height:52px">Shop</button>
         <button class="btn btn-secondary" onClick="{{ apriQuaderno }}" style="font-size:18px;min-height:52px">Quaderno di campagna</button>
@@ -1023,7 +1023,7 @@ class Component extends DCLogic {
   // ---- accesso adottanti
   alberoGioco(a){ const N=this.N0; a=parseInt(a,10)||0; if(!a) return null; return N.includes(a)?a:N[(a-1)%N.length]; }
   applicaProfilo(){
-    const u=this.utente, S=this.S=this.carica(), m=this.m; m.setCamion(true); if(S.bancPos&&m.spostaBancarella) m.spostaBancarella(S.bancPos.x,S.bancPos.z,S.bancPos.yaw); if(S.attrezzi&&!S.trAttr){ S.trAttr=true; if(S.attrezzi.trattore) ['trTrincia','trSpandi','trBotte','trCarrello','trPiattaforma'].forEach(k=>S.attrezzi[k]=true); this.persist(); } if(S.attrezzi&&S.attrezzi.camionGelso&&!S.camionRimborsato){ S.camionRimborsato=true; S.soldi+=1000; this.persist(); setTimeout(()=>this.toast('Il camion futuristico di Gelso ora c\'è per tutti: ti ridiamo i 1000 dobloni che avevi speso.'),1500); } this.aggiornaParcheggio(); m.setGenere(S.genere||'contadino'); m.setCaneAcc&&m.setCaneAcc(S.limoAcc);
+    const u=this.utente, S=this.S=this.carica(), m=this.m; m.setCamion(true); if(S.attrezzi&&!S.trAttr){ S.trAttr=true; if(S.attrezzi.trattore) ['trTrincia','trSpandi','trBotte','trCarrello','trPiattaforma'].forEach(k=>S.attrezzi[k]=true); this.persist(); } if(S.attrezzi&&S.attrezzi.camionGelso&&!S.camionRimborsato){ S.camionRimborsato=true; S.soldi+=1000; this.persist(); setTimeout(()=>this.toast('Il camion futuristico di Gelso ora c\'è per tutti: ti ridiamo i 1000 dobloni che avevi speso.'),1500); } this.aggiornaParcheggio(); m.setGenere(S.genere||'contadino'); m.setCaneAcc&&m.setCaneAcc(S.limoAcc);
     S.nome=u.nome||u.u;
     if(!S.bonusFormula){ const f=(u.formula||'').toLowerCase(); let msg='';
       msg='Benvenuto! Parti con 1000 dobloni limone: gli attrezzi li compri nello Shop. Ogni 300 punti arrivano 30 nuove piante da coltivare.';
