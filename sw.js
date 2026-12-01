@@ -1,4 +1,4 @@
-const CACHE = 'limoneto-gioco-v145';
+const CACHE = 'limoneto-gioco-v146';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icona-192.png', './icona-512.png', './icona-maskable.png'];
 
 self.addEventListener('install', (e) => {
@@ -13,10 +13,13 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// pagina sempre dalla rete se c'è campo (così arrivano gli aggiornamenti), altrimenti dalla cache
+// Pagine, script e dati arrivano sempre dalla rete quando c'è campo (così ogni aggiornamento su GitHub si vede subito);
+// la copia salvata serve solo senza rete. Immagini, font e video invece si prendono dalla cache, perché non cambiano.
+const STATICO = /\.(png|jpe?g|webp|gif|svg|ico|woff2?|ttf|mp3|mp4|webm|ogg|wav)(\?|$)/i;
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  const url = new URL(req.url);
   const salva = (res) => {
     if (res && res.status === 200 && (res.type === 'basic' || res.type === 'cors')) {
       const copia = res.clone();
@@ -24,8 +27,8 @@ self.addEventListener('fetch', (e) => {
     }
     return res;
   };
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req, { cache: 'no-store' }).then(salva).catch(() => caches.match(req).then((h) => h || caches.match('./index.html'))));
+  if (url.origin === location.origin && !STATICO.test(url.pathname)) {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(salva).catch(() => caches.match(req).then((h) => h || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))));
     return;
   }
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then(salva)));
