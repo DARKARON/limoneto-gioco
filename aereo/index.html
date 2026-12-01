@@ -202,8 +202,8 @@ html.limoneto .premio{display:block}
         <li><b>Combo:</b> se prendi una moneta dopo l'altra senza pause, ognuna vale di più, fino al triplo.</li>
         <li><b>Rimbalzi:</b> se tocco l'erba veloce e senza picchiare, rimbalzo e riparto. Al massimo due volte per volo.</li>
         <li><b>Obiettivi:</b> nel riepilogo e nell'officina trovi tre obiettivi: completali per avere monete in più.</li>
-        <li><b>Salire e scendere:</b> da Pieghe affilate al livello 3 compaiono i pulsanti Sali e Scendi. Tieni premuto Sali (o lo schermo, o la freccia su): le mie alette di dietro puntano verso terra e salgo. Tieni premuto Scendi (o la freccia giù): puntano verso il cielo e scendo. Quando lasci plano da solo e non vado in stallo.</li>
-        <li><b>Razzo:</b> tieni premuto Razzo (o la barra spaziatrice, o il tasto R) per spingermi in avanti finché c'è carburante.</li>
+        <li><b>Salire e scendere:</b> da Pieghe affilate al livello 3 compaiono i pulsanti Sali e Scendi. Tieni premuto Sali (o lo schermo, o la freccia su) e salgo con un angolo dolce; tieni premuto Scendi (o la freccia giù) e scendo. Le alette fanno da sole: se vado piano salgo meno, così non vado in stallo. Quando lasci torno a planare dritto.</li>
+        <li><b>Razzo:</b> tocca Razzo una volta per accenderlo e resta acceso finché c'è carburante; toccalo di nuovo per spegnerlo. Da PC puoi anche tenere premuta la barra spaziatrice (o il tasto R). Così con l'altro dito usi Sali e Scendi.</li>
         <li><b>Monete:</b> segnano la rotta migliore per il mio aereo così com'è adesso. Seguile con Sali e Razzo: dove finiscono, è il punto più lontano che posso raggiungere. Più in basso ci sono altre file: il volo con il solo razzo senza Sali, la planata senza razzo e una fila radente sull'erba. Ogni potenziamento sposta la rotta più in là.</li>
         <li><b>Insidie:</b> quando hai le alette arrivano i temporali, nuvole scure proprio sulla rotta migliore che mi spingono giù e mi rallentano: girateci intorno con Sali o Scendi. Anche gli uccelli diventano un ostacolo: se ne prendo uno rallento. Le correnti calde, colonne luccicanti vicino alla rotta bassa, invece mi portano su.</li>
         <li><b>Livello bonus:</b> se arrivo ai 4.000 m il volo continua sopra l'Etna fino a 5.500 m, con il razzo pieno, monete d'oro che valgono il triplo e altri temporali.</li>
@@ -231,7 +231,7 @@ const UP=[
  {id:'ali',name:'Pieghe affilate',desc:'Taglio l’aria con meno attrito. Al livello 3 mi monti le alette posteriori e compare il pulsante Sali.',base:30,max:12,fmt:l=>`attrito ${Math.round(87*.88**l)}%`},
  {id:'carta',name:'Foglie leggere',desc:'Mi sostengo meglio e plano più a lungo.',base:40,max:10,fmt:l=>`portanza ${Math.round(100*(1+.09*l))}%`},
  {id:'rampa',name:'Rampa',desc:'Parto più in alto.',base:35,max:10,fmt:l=>`${2+3*l} m`},
- {id:'razzo',name:'Razzo',desc:'Tieni premuto e mi spingo in avanti.',base:80,max:10,fmt:l=>l?`${nf(1.8*l,1)} s di spinta`:'non ce l’ho'},
+ {id:'razzo',name:'Razzo',desc:'Un tocco e mi spingo in avanti finché c’è carburante.',base:80,max:10,fmt:l=>l?`${nf(1.8*l,1)} s di spinta`:'non ce l’ho'},
  {id:'zecca',name:'Salvadanaio',desc:'Ti do più monete per ogni metro.',base:60,max:10,fmt:l=>`×${nf(1+.25*l,2)} monete`}
 ];
 const ICON={
@@ -282,7 +282,7 @@ function rotta(solo,senzaRazzo){
   for(const ts of prove){
     const p={x:-2.2,y:S.ramp+1.2-.45,z:0,psi:0,v:S.v0,g:LAUNCH_G,fuel:S.fuel},pts=[];let t=0,iy=0,k=0,lvS=1;
     while(p.y>0&&t<1500&&p.x<PERCORSO){const b=!senzaRazzo&&p.fuel>0;if(b)p.fuel-=STEP;const lnS=livelloDi(p.x);if(lnS>lvS){lvS=lnS;p.fuel=Math.min(S.fuel,p.fuel+S.fuel/4)}
-      let ty=Math.max(-.6,Math.min(.3,(-.05-p.g)*3))*.6;if(alette())ty=t<ts?(p.v<8?Math.max(0,(p.v-5)/3)*.9:.9):Math.max(-.6,Math.min(.3,(-.05-p.g)*3));
+      let ty=Math.max(-.6,Math.min(.3,(-.05-p.g)*3))*.6;if(alette())ty=comando(p,t<ts,false);
       iy+=(ty-iy)*Math.min(1,STEP*6);integ(p,STEP,b,iy,0);t+=STEP;if((k++)%6===0)pts.push([p.x,Math.max(0,p.y)])}
     if(!best||p.x>best.x)best={x:p.x,pts}}
   return best.pts;
@@ -342,6 +342,8 @@ function reset(){
 }
 
 /* fisica: v velocità, g angolo di salita, psi direzione; pitchIn = cabra (+) o picchia (−) */
+/* guida assistita: Sali e Scendi scelgono un angolo di volo e le alette lo raggiungono con dolcezza; se vado piano salgo meno, così non vado mai in stallo */
+function comando(p,su,giu){let gT=-.05;if(su)gT=.34*Math.max(0,Math.min(1,(p.v-5.5)/4))-(p.v<5.5?.04:0);if(giu&&!su)gT=-.42;return Math.max(-.75,Math.min(.9,(gT-p.g)*2.6))}
 function integ(p,dt,boost,pitchIn,turn){
   const v=Math.max(.5,p.v),c=Math.cos(p.g),k=1+.6*pitchIn;
   const L=Math.min(S.kL*v*v*k,1.3*G*k)*Math.max(0,c),D=S.kD*v*v*(1+.7*pitchIn*pitchIn);
@@ -366,7 +368,7 @@ function update(dt){
     p.v-=7*dt;if(p.v<=.2){p.v=0;land();return}
     p.x+=p.v*Math.cos(p.psi)*dt;p.z+=p.v*Math.sin(p.psi)*dt;return;
   }
-  const b=boosting&&p.fuel>0;if(b)p.fuel=Math.max(0,p.fuel-dt);p.boost=b;
+  const b=boosting&&p.fuel>0;if(b){p.fuel=Math.max(0,p.fuel-dt);if(p.fuel<=0)razzoOff();}p.boost=b;
   integ(p,dt,b,inY,0);
   for(const o of insidie){if(Math.abs(o.x-p.x)>o.r+1)continue;
     if(o.tipo==='temporale'&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){p.v=Math.max(4,p.v-10*dt);p.g=Math.max(-1.2,p.g-1.6*dt);if(!o.preso){o.preso=true;suonoTuono();avvisa('Temporale! Mi spinge giù e mi rallenta')}}
@@ -678,7 +680,7 @@ function hud(){
     const rk=st.best/PERCORSO;$('#progRec').hidden=!(st.best>0&&rk<=1);$('#progRec').style.bottom=(rk*100)+'%'}
   let h='';
   if(state==='aim'&&!dragging){const o=(st.obi||[])[0];h=st.flights>=1&&o?`Obiettivo: ${testoObi(o)} · +${nf(o.premio)} monete`:'Tieni premuto: la fionda sale e scende. Lascia nella zona verde per un lancio perfetto.'}
-  else if(state==='fly'&&!p.ground&&flightT<3.5)h=alette()?'Tieni premuto Sali (o lo schermo) per salire, Scendi per scendere; lascia e plano da solo.':'Per ora plano da solo. Con Pieghe affilate al livello 3 avrai il pulsante Sali.';
+  else if(state==='fly'&&!p.ground&&flightT<3.5)h=alette()?(S.fuel>0?'Tocca Razzo una volta: resta acceso. Poi tieni Sali (o lo schermo) per salire, Scendi per scendere.':'Tieni premuto Sali (o lo schermo) per salire, Scendi per scendere; lascia e plano da solo.'):'Per ora plano da solo. Con Pieghe affilate al livello 3 avrai il pulsante Sali.';
   else if(state==='fly'&&p.ground)h='Tocco terra, sto scivolando sull’erba…';
   $('#hint').textContent=h;{const hb=document.querySelector('.topbar');$('#hint').style.top=((hb?hb.offsetTop+hb.offsetHeight:60)+10)+'px'}
 }
@@ -783,7 +785,7 @@ tieni(cv,premi,lascia);tieni($('#btLancia'),premi,lascia);tieni($('#btSali'),pre
 function giu(){audioInit();if(state==='fly'&&!menuAperto){scendendo=true;$('#btScendi').classList.add('on')}}
 function suGiu(){scendendo=false;$('#btScendi').classList.remove('on')}
 tieni($('#btScendi'),giu,suGiu);
-tieni($('#boost'),()=>{audioInit();boosting=true;$('#boost').classList.add('on')},()=>{boosting=false;$('#boost').classList.remove('on')});
+tieni($('#boost'),()=>{audioInit();boosting?razzoOff():razzoOn()},()=>{});// il razzo si accende con un tocco e resta acceso: le dita restano libere per Sali e Scendi
 $('#stage').addEventListener('contextmenu',e=>{if(!e.target.closest('.mpanel'))e.preventDefault()});
 function apriMenu(){menuAperto=true;lascia();suGiu();boosting=false;$('#boost').classList.remove('on');$('#menu').hidden=false;renderShop();$('#btChiudi').focus({preventScroll:true})}
 function chiudiMenu(){menuAperto=false;$('#menu').hidden=true;last=performance.now();$('#btMenu').focus({preventScroll:true})}
@@ -818,7 +820,7 @@ function frame(now){
   if(state==='fly'&&!plane.ground&&!alette())ty=Math.max(-.6,Math.min(.3,(-.05-plane.g)*3))*.6;
   if(state==='fly'&&!plane.ground&&alette()){const p=plane;
     // tenendo premuto salgo, ma se vado troppo piano mi raddrizzo da solo; lasciando torno alla planata migliore
-    ty=scendendo&&!salendo?(p.g>-.7?-.75:0):salendo?(p.v<8?Math.max(0,(p.v-5)/3)*.9:.9):Math.max(-.6,Math.min(.3,(-.05-p.g)*3));}
+    ty=comando(p,salendo,scendendo);}
   inX=0;inY+=(ty-inY)*Math.min(1,dt*6);
   if(state==='fly'&&!menuAperto){acc+=dt*Math.min(3.5,1+flightT/20);let k=0;while(acc>=STEP&&state==='fly'&&k<40){update(STEP);acc-=STEP;k++}}
   else acc=0;

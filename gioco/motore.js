@@ -128,7 +128,7 @@ class Motore{
     const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;
     const ren=this.renderer=new THREE.WebGLRenderer({antialias:true});
     ren.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5));ren.setSize(w,h);
-    ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=0.98;
+    const tocco=matchMedia('(pointer: coarse)').matches;ren.shadowMap.enabled=true;ren.shadowMap.type=tocco?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;this._ombraOgni=tocco?2:1;if(tocco)ren.shadowMap.autoUpdate=false;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=0.98;
     ren.domElement.style.cssText='display:block;width:100%;height:100%;touch-action:none;outline:none';
     this._semp=(/[?&]grafica=semplice/.test(location.search)||(()=>{try{return localStorage.getItem('limoneto-grafica')==='semplice';}catch(e){return false;}})())||ren.capabilities.precision!=='highp'||!provaTexture(ren);window.__graficaSemplice=this._semp;
     host.appendChild(ren.domElement);
@@ -154,14 +154,31 @@ class Motore{
     this.setOra(9);this._input();
     this.ro=new ResizeObserver(()=>this._resize());this.ro.observe(host);
     this.clock=new THREE.Clock();
-    const loop=()=>{this.raf=requestAnimationFrame(loop);const dt=Math.min(0.05,this.clock.getDelta());if(this._semp&&((this._sempN=(this._sempN||0)+1)%90===1))semplifica(this.scene,true);if(this._intro){const I=this._intro;I.t+=dt;const k=Math.min(1,I.t/2.6),e=k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;this.dist=I.d0+(I.d1-I.d0)*e;this.pitch=I.p0+(I.p1-I.p0)*e;if(k>=1)this._intro=null;}this._update(dt);if(this.nuvole)this.nuvole.rotation.y+=dt*0.006;if((this._vk=(this._vk||0)+1)%90===0)this._vivaci();this.renderer.render(this.scene,this.camera);};
+    const loop=()=>{this.raf=requestAnimationFrame(loop);const dt=Math.min(0.05,this.clock.getDelta());if(this._semp&&((this._sempN=(this._sempN||0)+1)%300===1))semplifica(this.scene,true);if(this._intro){const I=this._intro;I.t+=dt;const k=Math.min(1,I.t/2.6),e=k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;this.dist=I.d0+(I.d1-I.d0)*e;this.pitch=I.p0+(I.p1-I.p0)*e;if(k>=1)this._intro=null;}this._update(dt);if(this.nuvole)this.nuvole.rotation.y+=dt*0.006;if((this._vk=(this._vk||0)+1)%300===0||this._vk===20)this._vivaci();if(this._ombraOgni>1)this.renderer.shadowMap.needsUpdate=(this._vk%this._ombraOgni===0);this.renderer.render(this.scene,this.camera);};
     loop();
     setTimeout(()=>this.cb.onPronto&&this.cb.onPronto(),0);
   }
-  _posShop(){const G=D.magazzino,c=Math.cos(G.rot),s=Math.sin(G.rot),w=(lx,lz)=>[G.x+lx*c+lz*s,G.z-lx*s+lz*c],loc=(x,z)=>{const dx=x-G.x,dz=z-G.z;return[dx*c-dz*s,dx*s+dz*c];};
-    {// attaccato al muro sinistro della casa (guardandola di fronte), con la schiena al muro e la vetrina verso la stradina e il cancello d'entrata
-      const[x,z]=w(-G.w/2-2.45,-0.6);if(dentro(x,z,D.poly)){const park=[-17.65,-15.35,-13.05,-10.75,-8.45].map(lx=>{const q=w(lx,8.85);return{x:q[0],z:q[1],rot:G.rot};});
-        this.shopPos={x,z,ang:G.rot-Math.PI/2,casa:true,park};if(F.NUOVE)F.NUOVE=F.NUOVE.filter(q=>Math.hypot(q[0]-x,q[1]-z)>4.8);return;}}
+  _posShop(){if(this.shopPos)return;const G=D.magazzino,c=Math.cos(G.rot),s=Math.sin(G.rot),w=(lx,lz)=>[G.x+lx*c+lz*s,G.z-lx*s+lz*c],loc=(x,z)=>{const dx=x-G.x,dz=z-G.z;return[dx*c-dz*s,dx*s+dz*c];};
+    {// nel piazzale davanti alla casa, accanto al camion di Gelso, con la vetrina rivolta verso il cancello d'entrata
+      const ST=D.strada,ns=ST.length,Gc={x:ST[0][0],z:ST[0][1]},ra=ST[ns-1],rb=ST[Math.max(0,ns-5)],ca=Math.atan2(rb[0]-ra[0],rb[1]-ra[1]),CM={x:ra[0]+Math.sin(ca)*4.5,z:ra[1]+Math.cos(ca)*4.5};
+      const TP=[];D.muri.forEach(mu=>mu.p.forEach(p=>TP.push(p)));const PL=(F.PIANTE||[]).map(p=>[p[1],p[2]]),AL=(D.alberi||[]).map(a=>[a[0],a[1]]),PZ=typeof POZZO!=='undefined'?POZZO:null;
+      const inCasa=(x,z,m)=>{const[lx,lz]=loc(x,z);return Math.abs(lx)<G.w/2+m&&Math.abs(lz)<G.d/2+m;};
+      const lib=(x,z,rs,rp)=>dentro(x,z,D.poly)&&!inCasa(x,z,0.6)&&!ST.some(q=>Math.hypot(q[0]-x,q[1]-z)<rs)&&!TP.some(q=>Math.hypot(q[0]-x,q[1]-z)<1.4)&&!PL.some(q=>Math.hypot(q[0]-x,q[1]-z)<rp)&&!AL.some(q=>Math.hypot(q[0]-x,q[1]-z)<rp)&&(!PZ||Math.hypot(x-PZ.x,z-PZ.z)>3);
+      // appoggiato di fianco a un muretto vicino al camion: il fianco contro il muro, la vetrina verso il cancello
+      const cand=[],gdx=Gc.x-CM.x,gdz=Gc.z-CM.z,gl=Math.hypot(gdx,gdz)||1;
+      D.muri.forEach(mu=>mu.p.forEach((p,ii)=>{const d0=Math.hypot(p[0]-CM.x,p[1]-CM.z);if(d0>30)return;const[nx,nz]=mu.n[ii],tx=nz,tz=-nx,fs=(tx*gdx+tz*gdz)>=0?1:-1;
+        for(const sd of[1,-1]){const Dd=3.25+(sd>0?1.2:0.7),x=p[0]+nx*sd*Dd,z=p[1]+nz*sd*Dd;cand.push([x,z,Math.hypot(x-CM.x,z-CM.z),Math.atan2(tx*fs,tz*fs),mu,sd]);}}));
+      cand.sort((p,q)=>p[2]-q[2]);
+      const libM=(x,z,rs,rp,rw)=>dentro(x,z,D.poly)&&!inCasa(x,z,0.6)&&!ST.some(q=>Math.hypot(q[0]-x,q[1]-z)<rs)&&!TP.some(q=>Math.hypot(q[0]-x,q[1]-z)<rw)&&!PL.some(q=>Math.hypot(q[0]-x,q[1]-z)<rp)&&!AL.some(q=>Math.hypot(q[0]-x,q[1]-z)<rp)&&(!PZ||Math.hypot(x-PZ.x,z-PZ.z)>3);
+      for(const[x,z,,ang,MU,SD]of cand){const latoMuro=(px,pz)=>{let bi=0,bd=1e9;MU.p.forEach((q,ii)=>{const d=Math.hypot(q[0]-px,q[1]-pz);if(d<bd){bd=d;bi=ii;}});const q=MU.p[bi],n=MU.n[bi];return Math.sign((px-q[0])*n[0]+(pz-q[1])*n[1])===SD||bd>12;};const c=Math.cos(ang),s=Math.sin(ang),W2=(lx,lz)=>[x+lx*c+lz*s,z-lx*s+lz*c];
+        let ok=libM(x,z,4,4.2,3.6)&&Math.hypot(x-CM.x,z-CM.z)>5;for(const[ax,az]of[[-3.4,-2.5],[3.4,-2.5],[-3.4,2.5],[3.4,2.5],[0,3.8]]){if(!ok)break;const q=W2(ax,az);ok=libM(q[0],q[1],1.8,2.2,0.5)&&Math.hypot(q[0]-CM.x,q[1]-CM.z)>3.6;}
+        if(!ok)continue;
+        const dentroShop=(px,pz,m)=>{const dx=px-x,dz=pz-z,lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<3.3+m&&Math.abs(lz)<2.5+m;};
+        // gli attrezzi del trattore: ognuno nel posto libero più vicino allo shop, non davanti alla vetrina
+        const davanti=(px,pz)=>{const dx=px-x,dz=pz-z,lx=dx*c-dz*s,lz=dx*s+dz*c;return lz>1.5&&Math.abs(lx)<5.5;},park=[],pl=(px,pz)=>lib(px,pz,1.7,2.0)&&latoMuro(px,pz)&&!dentroShop(px,pz,1.2)&&!davanti(px,pz)&&Math.hypot(px-CM.x,pz-CM.z)>3.6&&park.every(q=>Math.hypot(q.x-px,q.z-pz)>2.4);
+        for(let i=0;i<5;i++){let got=null;for(let r=4.6;r<=16&&!got;r+=.4)for(let k=0;k<32;k++){const an=ang+Math.PI+(k%2?1:-1)*Math.ceil(k/2)/32*6.283,qx=x+Math.sin(an)*r,qz=z+Math.cos(an)*r;if(pl(qx,qz)){got={x:qx,z:qz,rot:ang};break;}}if(got)park.push(got);}
+        if(park.length<5)continue;
+        this.shopPos={x,z,ang,park,piazzale:true};if(F.NUOVE)F.NUOVE=F.NUOVE.filter(q=>!dentroShop(q[0],q[1],1.5)&&park.every(p=>Math.hypot(q[0]-p.x,q[1]-p.z)>1.8));return;}}
     const H=w(0,G.d/2),gx=-0.21,gz=49.79,off=2.4+0.95,cand=[],TP=[];D.muri.forEach(mu=>mu.p.forEach(p=>TP.push(p)));
     D.muri.forEach(mu=>mu.p.forEach((p,i)=>{const l=loc(p[0],p[1]);if(l[1]<8||Math.abs(l[0])>20)return;let nx=(mu.n[i]||[0,0])[0],nz=(mu.n[i]||[0,0])[1];const nl=Math.hypot(nx,nz);if(!nl)return;nx/=nl;nz/=nl;
       if(nx*(H[0]-p[0])+nz*(H[1]-p[1])<0){nx=-nx;nz=-nz;}const x=p[0]+nx*off,z=p[1]+nz*off,lc=loc(x,z);
@@ -246,7 +263,12 @@ class Motore{
     for(let i=0;i<6;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.14,3),L(ban[i%4]));f.rotation.x=Math.PI;f.position.set(-0.62+i*0.25,wy-py+0.78-Math.sin(i/5*Math.PI)*0.08,-0.05);g.add(f);}
     this._contorno&&this._contorno(ins);
     this.regataLab=etichetta('Minigiochi','#0088b0','#ffffff');this.regataLab.position.set(px,wy+3.1,pz);this.scene.add(this.regataLab);
-    const cx=sx+nx*1.6,cz=sz+nz*1.6;this.colSaia={x:cx,z:cz,px:px+Math.cos(g.rotation.y)*0.85,pz:pz-Math.sin(g.rotation.y)*0.85};}
+    const cx=sx+nx*1.6,cz=sz+nz*1.6;this.colSaia={x:cx,z:cz,px:px+Math.cos(g.rotation.y)*0.85,pz:pz-Math.sin(g.rotation.y)*0.85};
+    this.bancG=g;this.bancOrig={x:px,z:pz,yaw:g.rotation.y,dy:py};}
+  // sposta la bancarella dei giochi (pontile e cartello): con x,z nulli torna sulla saia
+  spostaBancarella(x,z,yaw){const g=this.bancG,O=this.bancOrig;if(!g||!O)return;if(x==null){x=O.x;z=O.z;yaw=O.yaw;}const y=x===O.x&&z===O.z?O.dy:Y(x,z),c=Math.cos(yaw),s=Math.sin(yaw),W=(lx,lz)=>[x+lx*c+lz*s,z-lx*s+lz*c];
+    g.position.set(x,y,z);g.rotation.y=yaw;this.regataLab.position.set(x,y+3.1,z);const a=W(0,0.85),b=W(0.85,0);this.colSaia={x:a[0],z:a[1],px:b[0],pz:b[1]};this.vicinoKey=null;}
+  davantiAlGiocatore(d){const f=this.face||0;return{x:this.pos.x+Math.sin(f)*d,z:this.pos.z+Math.cos(f)*d,yaw:f+Math.PI};}
   _nuvole(){const g=this.nuvole=new THREE.Group(),mt=this.matNuvole=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x8495a8,fog:false}),sg=new THREE.SphereGeometry(1,14,10);
     g.position.set(D.x0+C/2,0,D.z0+R/2);
     for(let k=0;k<16;k++){const a=k/16*6.283+rnd(k,1)*0.3,r=200+rnd(k,2)*170,cl=new THREE.Group();cl.position.set(Math.cos(a)*r,70+rnd(k,3)*55,Math.sin(a)*r);cl.rotation.y=-(a+Math.PI/2);
@@ -260,6 +282,12 @@ class Motore{
     root.updateMatrixWorld(true);const L=[],ws=V3();
     root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.userData.ol||!o.geometry||!o.geometry.attributes.normal||(o.material&&o.material.transparent))return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.getWorldScale(ws);if(o.geometry.boundingSphere.radius*Math.max(ws.x,ws.y,ws.z)>0.05)L.push(o);});
     L.forEach(o=>{const e=new THREE.Mesh(o.geometry,this.matOL);e.userData.ol=o.userData.ol=true;e.castShadow=e.receiveShadow=false;e.raycast=()=>{};o.add(e);});}
+  _qualita(dt){// risoluzione automatica: se il gioco scatta abbassa un po' i pixel, se va fluido li rialza
+    const Q=this._q||(this._q={acc:0,n:0,pr:this.renderer.getPixelRatio(),max:this.renderer.getPixelRatio(),min:0.7,attesa:2});
+    if(document.hidden)return;Q.acc+=dt;Q.n++;if(Q.acc<1.5)return;const ms=Q.acc/Q.n*1000;Q.acc=0;Q.n=0;if(Q.attesa>0){Q.attesa--;return;}
+    let pr=Q.pr;if(ms>24)pr=Math.max(Q.min,pr-0.15);else if(ms<15&&pr<Q.max)pr=Math.min(Q.max,pr+0.1);
+    if(Math.abs(pr-Q.pr)>0.01){Q.pr=pr;this.renderer.setPixelRatio(pr);this._resize();Q.attesa=1;}
+    if(ms>30&&this._ombraOgni<3){this._ombraOgni++;this.renderer.shadowMap.autoUpdate=false;}}
   _vivaci(){const V=this._viv||(this._viv=new WeakSet()),h={};
     this.scene.traverse(o=>{if(!o.isMesh||o.userData.ol)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(mt=>{if(!mt||V.has(mt)||!mt.color||mt.isShaderMaterial||mt.isMeshBasicMaterial)return;V.add(mt);mt.color.getHSL(h);if(h.s>0.04)mt.color.setHSL(h.h,Math.min(1,h.s*1.3+0.04),Math.min(0.9,h.l*1.04));});});}
   _resize(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h);this.camera.aspect=w/h;this._offset();}
@@ -457,29 +485,29 @@ class Motore{
       im.castShadow=true;return im;};
     this.scene.add(seg(legno,new THREE.CylinderGeometry(1,1,1,7),this._vedi(new THREE.MeshStandardMaterial({color:0x7A5A3F,roughness:0.9}))));
     this.getti=getti;this.imGetti=seg(getti.map(([a,b])=>[a,b,0.025]),new THREE.CylinderGeometry(1,1,1,5),this._vedi(new THREE.MeshLambertMaterial({color:0x7FA23E})));this.scene.add(this.imGetti);
-    const gF=new THREE.IcosahedronGeometry(1,1),pp=gF.attributes.position;
+    const gF=new THREE.DodecahedronGeometry(1,0),pp=gF.attributes.position;// più leggero: 36 triangoli invece di 80
     for(let i=0;i<pp.count;i++){const x=pp.getX(i),y=pp.getY(i),z=pp.getZ(i),f=1+0.16*Math.sin(x*6.1+y*4.7)+0.12*Math.cos(z*5.3-y*3.9);pp.setXYZ(i,x*f,y*f,z*f);}
     gF.computeVertexNormals();
     this.foglie=foglie;const fo=this.imFoglie=new THREE.InstancedMesh(gF,this._vedi(new THREE.MeshStandardMaterial({flatShading:true,roughness:0.8})),foglie.length);
     const col=new THREE.Color(0x3c6a2a);
     foglie.forEach((f,i)=>{q.setFromAxisAngle(up,f.r*6.28);m4.compose(f.p,q,sc3.set(f.s,f.s*0.85,f.s));fo.setMatrixAt(i,m4);fo.setColorAt(i,col);});
     fo.castShadow=fo.receiveShadow=true;this.scene.add(fo);
-    const lim=new THREE.SphereGeometry(1,12,8),lp=lim.attributes.position,v=V3();
+    const lim=new THREE.SphereGeometry(1,9,6),lp=lim.attributes.position,v=V3();
     for(let i=0;i<lp.count;i++){v.fromBufferAttribute(lp,i);const e=v.y>0?1+0.35*Math.pow(Math.max(0,v.y),6):1+0.12*Math.pow(-v.y,6);lp.setXYZ(i,v.x,v.y*1.18*e,v.z);}
     lim.computeVertexNormals();
     this.frutti=frutti;const fr=this.imFrutti=new THREE.InstancedMesh(lim,this._vedi(new THREE.MeshStandardMaterial({roughness:0.3})),frutti.length);
     frutti.forEach((f,i)=>{m4.compose(f.p,f.q,sc3.set(0,0,0));fr.setMatrixAt(i,m4);fr.setColorAt(i,col);});
-    fr.castShadow=true;this.scene.add(fr);
+    fr.castShadow=false;this.scene.add(fr);
     this.ordine.forEach(n=>this.aggiornaPianta(n,{salute:80,succhioni:3,maturi:8,acerbi:4}));
   }
   _nuove(){
     this._posShop();const L=this.nuoveL=F.NUOVE||[],n=L.length;this.nNuove=0;this.cresce=[];if(!n)return;
-    const gC=new THREE.IcosahedronGeometry(1,2),pp=gC.attributes.position;
+    const gC=new THREE.IcosahedronGeometry(1,1),pp=gC.attributes.position;
     for(let i=0;i<pp.count;i++){const x=pp.getX(i),y=pp.getY(i),z=pp.getZ(i),f=1+0.09*Math.sin(x*5.1+y*3.7)+0.07*Math.cos(z*4.3-y*2.9);pp.setXYZ(i,x*f,y*f,z*f);}
     gC.computeVertexNormals();
     this.nC=new THREE.InstancedMesh(gC,this._vedi(new THREE.MeshStandardMaterial({flatShading:true,roughness:0.85})),n);
     this.nT=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.15,1,6),this._vedi(new THREE.MeshLambertMaterial({color:0x4A3B2F})),n);
-    this.nF=new THREE.InstancedMesh(new THREE.SphereGeometry(0.075,8,6),this._vedi(new THREE.MeshStandardMaterial({color:0xFFD43B,roughness:0.42})),n*10);
+    this.nF=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.08,0),this._vedi(new THREE.MeshStandardMaterial({color:0xFFD43B,roughness:0.42})),n*10);
     this.nC.castShadow=this.nT.castShadow=true;this.nC.receiveShadow=true;
     const cc=new THREE.Color();
     this.nStato=[];this.ID0=Math.max(...F.PIANTE.map(p=>p[0]))+1;const gl=new THREE.Color(0xFFD43B);for(let j=0;j<n*10;j++)this.nF.setColorAt(j,gl);
@@ -622,7 +650,7 @@ class Motore{
       tubo([[0,2.2,0],p1,p2,p3],0.3,0.08);punte.push(p2,p3);
       const a2=a+0.5;tubo([p1,[p1[0]+Math.cos(a2)*1.4,p1[1]+1.4,p1[2]+Math.sin(a2)*1.4],[p1[0]+Math.cos(a2)*2.3,p1[1]+2.6,p1[2]+Math.sin(a2)*2.3]],0.14,0.05);punte.push([p1[0]+Math.cos(a2)*2.3,p1[1]+2.6,p1[2]+Math.sin(a2)*2.3]);}
     punte.push([0,HH-1.2,0],[0.8,HH-1.6,-0.6],[-0.9,HH-1.5,0.7]);
-    const geoF=new THREE.IcosahedronGeometry(1,2),pf=geoF.attributes.position;for(let i=0;i<pf.count;i++){const vx=pf.getX(i),vy=pf.getY(i),vz=pf.getZ(i),n=0.85+0.3*rnd(Math.round(vx*9)+Math.round(vy*7)*13,Math.round(vz*11));pf.setXYZ(i,vx*n,vy*n,vz*n);}geoF.computeVertexNormals();
+    const geoF=new THREE.IcosahedronGeometry(1,1),pf=geoF.attributes.position;for(let i=0;i<pf.count;i++){const vx=pf.getX(i),vy=pf.getY(i),vz=pf.getZ(i),n=0.85+0.3*rnd(Math.round(vx*9)+Math.round(vy*7)*13,Math.round(vz*11));pf.setXYZ(i,vx*n,vy*n,vz*n);}geoF.computeVertexNormals();
     const imF=new THREE.InstancedMesh(geoF,new THREE.MeshStandardMaterial({flatShading:true,roughness:0.85}),punte.length*3),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),cc=new THREE.Color(),sup=[];let ii=0;
     punte.forEach((p,k)=>{for(let j=0;j<3;j++){const rr=1.3+rnd(k,j+5)*1.0,ox=(rnd(k,j+6)-.5)*1.6,oy=(rnd(k,j+7)-.3)*1.0,oz=(rnd(k,j+8)-.5)*1.6,cx=p[0]+ox,cy=p[1]+oy,cz=p[2]+oz;
       q.setFromEuler(new THREE.Euler(rnd(k,j)*3,rnd(j,k)*3,0));m4.compose(V3(cx,cy,cz),q,V3(rr,rr*0.72,rr));imF.setMatrixAt(ii,m4);cc.setHSL(0.23+rnd(k,j+9)*0.05,0.42+rnd(j,k+1)*0.12,0.2+rnd(k+3,j)*0.07);imF.setColorAt(ii++,cc);sup.push([cx,cy,cz,rr]);}});

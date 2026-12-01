@@ -54,7 +54,7 @@
   <script src="gioco/regole.js?v=3"></script>
   <script src="gioco/modelli.js"></script>
   <script src="gioco/consegna.js"></script>
-  <script src="gioco/motore.js?v=119"></script>
+  <script src="gioco/motore.js?v=124"></script>
   <script src="gioco/ambiente.js"></script>
   <script src="gioco/suoni.js"></script>
   <script src="gioco/potatura3d.js?v=90"></script>
@@ -808,7 +808,13 @@
 
   <sc-if value="{{ isAereo }}" hint-placeholder-val="{{ false }}">
     <div style="position:absolute;inset:0;z-index:36;background:#e4f3ff">
-      <iframe src="aereo/index.html?da=limoneto&v=14" title="L'aereo di foglie di limone" allow="accelerometer; gyroscope; autoplay; fullscreen; screen-wake-lock" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:block"></iframe>
+      <iframe src="aereo/index.html?da=limoneto&v=16" title="L'aereo di foglie di limone" allow="accelerometer; gyroscope; autoplay; fullscreen; screen-wake-lock" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:block"></iframe>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isTuppetti }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:36;background:#1a120d">
+      <iframe src="tuppetti/index.html?da=limoneto&v=1" title="Tuppetti, l'arena delle trottole" allow="autoplay; fullscreen" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:block"></iframe>
     </div>
   </sc-if>
 
@@ -839,6 +845,13 @@
             <p style="margin:0;font-size:17px;line-height:1.4;text-wrap:pretty">Guida il camion sulla pista dell'Etna e prendi i limoni con i numeri: sono dobloni limone.</p>
             <span style="font-size:15px;color:var(--color-text)">{{ bancEtnaRec }} · {{ bancEtnaPremio }}</span>
             <button class="btn btn-primary" onClick="{{ giocaEtnaBtn }}" style="margin-top:auto;white-space:nowrap;font-size:19px;min-height:52px"><i class="ph-duotone ph-flag-checkered" style="font-size:22px"></i><span>Corri a Etna Cross</span></button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;border:2px solid var(--color-divider);border-radius:var(--radius-md);padding:16px">
+            <i class="ph-duotone ph-spiral" aria-hidden="true" style="font-size:36px;color:oklch(0.5 0.15 60)"></i>
+            <h3 style="margin:0;font-family:var(--font-heading);font-weight:600;font-size:24px;line-height:1.15">Tuppetti</h3>
+            <p style="margin:0;font-size:17px;line-height:1.4;text-wrap:pretty">La sfida delle trottole siciliane: tira il tuppetto con la corda e resta in piedi più a lungo.</p>
+            <span style="font-size:15px;color:var(--color-text)">Contro il computer o in due giocatori</span>
+            <button class="btn btn-primary" onClick="{{ giocaTuppetti }}" style="margin-top:auto;white-space:nowrap;font-size:19px;min-height:52px"><i class="ph-duotone ph-spiral" style="font-size:22px"></i><span>Gioca ai tuppetti</span></button>
           </div>
         </div>
       </div>
@@ -914,8 +927,8 @@ class Component extends DCLogic {
     this.ses={prova:true,quiz,quizOk:0,righe:[],punti:0}; this.setState({pronto:true,schermata:'quiz',qi:0,qr:null,overlay:null}); }
   componentDidMount(){
     if(/[?&]prova=quiz/.test(location.search)) setTimeout(()=>this.provaQuiz(),600);
-    this._msg=e=>{ if(e.data==='tutorial-fine'&&this.state.videoIntro) this.chiudiVideo(); const d=e.data; if(d&&typeof d==='object'&&(d.tipo==='saia-fine'||d.tipo==='saia-chiudi')){ if(d.tipo==='saia-fine') this.saiaPremio(d); else this.chiudiSaia(); return; } if(d&&typeof d==='object'&&(d.tipo==='aereo-fine'||d.tipo==='aereo-chiudi')){ if(d.tipo==='aereo-fine') this.aereoPremio(d); else this.chiudiSaia(); return; } if(d&&typeof d==='object'&&this.state.etna){ if(d.tipo==='etna-cross-molt'&&d.codice) this.setState(st=>({etna:{...st.etna,ultimo:String(d.codice)}})); if(d.tipo==='etna-cross-chiudi') this.etnaChiudi(); if(d.tipo==='etna-cross-tempo') this.etnaTempo(d); } }; window.addEventListener('message',this._msg);
-    window.__chiudiMinigioco=()=>{ const st=this.state; if(st.overlay==='saia'||st.overlay==='aereo') return this.chiudiSaia(); if(st.etna){ if(st.etna.fase==='gioco') this.etnaChiudi(); else this.etnaFine(); } };
+    this._msg=e=>{ if(e.data==='tutorial-fine'&&this.state.videoIntro) this.chiudiVideo(); const d=e.data; if(d&&typeof d==='object'&&(d.tipo==='saia-fine'||d.tipo==='saia-chiudi')){ if(d.tipo==='saia-fine') this.saiaPremio(d); else this.chiudiSaia(); return; } if(d&&typeof d==='object'&&d.tipo==='tuppetti-chiudi'){ this.chiudiSaia(); return; } if(d&&typeof d==='object'&&(d.tipo==='aereo-fine'||d.tipo==='aereo-chiudi')){ if(d.tipo==='aereo-fine') this.aereoPremio(d); else this.chiudiSaia(); return; } if(d&&typeof d==='object'&&this.state.etna){ if(d.tipo==='etna-cross-molt'&&d.codice) this.setState(st=>({etna:{...st.etna,ultimo:String(d.codice)}})); if(d.tipo==='etna-cross-chiudi') this.etnaChiudi(); if(d.tipo==='etna-cross-tempo') this.etnaTempo(d); } }; window.addEventListener('message',this._msg);
+    window.__chiudiMinigioco=()=>{ const st=this.state; if(st.overlay==='saia'||st.overlay==='aereo'||st.overlay==='tuppetti') return this.chiudiSaia(); if(st.etna){ if(st.etna.fase==='gioco') this.etnaChiudi(); else this.etnaFine(); } };
     this._sbl=()=>{ window.Ambiente&&window.Ambiente.sblocca(); window.Suoni&&window.Suoni.sblocca(); this.tieniAcceso(); }; this._visWl=()=>this.tieniAcceso(); document.addEventListener('visibilitychange',this._visWl); document.addEventListener('pointerdown',this._sbl);
     const go=()=>{ if(window.LimonetoMotore&&window.LimonetoModelli&&window.FONDO&&window.REGOLE&&this.hostRef.current) this.init(); else this._w=setTimeout(go,60); }; go();
     this._kd=e=>{ if(/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k=String(e.key||'').toLowerCase(); if(!k) return; if(this.state.tut){ if(k==='enter'||k==='e'||k===' '){ e.preventDefault(); if(!e.repeat) this.tutAvanti(); } if(k==='escape') this.tutSalta(); return; }
@@ -1009,7 +1022,7 @@ class Component extends DCLogic {
   // ---- accesso adottanti
   alberoGioco(a){ const N=this.N0; a=parseInt(a,10)||0; if(!a) return null; return N.includes(a)?a:N[(a-1)%N.length]; }
   applicaProfilo(){
-    const u=this.utente, S=this.S=this.carica(), m=this.m; m.setCamion(true); if(S.attrezzi&&!S.trAttr){ S.trAttr=true; if(S.attrezzi.trattore) ['trTrincia','trSpandi','trBotte','trCarrello','trPiattaforma'].forEach(k=>S.attrezzi[k]=true); this.persist(); } if(S.attrezzi&&S.attrezzi.camionGelso&&!S.camionRimborsato){ S.camionRimborsato=true; S.soldi+=1000; this.persist(); setTimeout(()=>this.toast('Il camion futuristico di Gelso ora c\'è per tutti: ti ridiamo i 1000 dobloni che avevi speso.'),1500); } this.aggiornaParcheggio(); m.setGenere(S.genere||'contadino'); m.setCaneAcc&&m.setCaneAcc(S.limoAcc);
+    const u=this.utente, S=this.S=this.carica(), m=this.m; m.setCamion(true); if(S.bancPos&&m.spostaBancarella) m.spostaBancarella(S.bancPos.x,S.bancPos.z,S.bancPos.yaw); if(S.attrezzi&&!S.trAttr){ S.trAttr=true; if(S.attrezzi.trattore) ['trTrincia','trSpandi','trBotte','trCarrello','trPiattaforma'].forEach(k=>S.attrezzi[k]=true); this.persist(); } if(S.attrezzi&&S.attrezzi.camionGelso&&!S.camionRimborsato){ S.camionRimborsato=true; S.soldi+=1000; this.persist(); setTimeout(()=>this.toast('Il camion futuristico di Gelso ora c\'è per tutti: ti ridiamo i 1000 dobloni che avevi speso.'),1500); } this.aggiornaParcheggio(); m.setGenere(S.genere||'contadino'); m.setCaneAcc&&m.setCaneAcc(S.limoAcc);
     S.nome=u.nome||u.u;
     if(!S.bonusFormula){ const f=(u.formula||'').toLowerCase(); let msg='';
       msg='Benvenuto! Parti con 1000 dobloni limone: gli attrezzi li compri nello Shop. Ogni 300 punti arrivano 30 nuove piante da coltivare.';
@@ -1416,8 +1429,8 @@ class Component extends DCLogic {
     this.r(); }
   apriBancarella(){ if(!this.ses||!this.ses.attiva) return; this.hold=null; this.m.anima(null); this.m.setPausa(true); window.Suoni&&window.Suoni.play&&window.Suoni.play('clic'); this.setState({overlay:'bancarella'}); }
   chiudiBancarella(){ if(this.state.overlay!=='bancarella') return; this.setState({overlay:null}); if(this.m) this.m.setPausa(false); }
-  apriSaia(k){ if(!this.ses||!this.ses.attiva) return; this.hold=null; this.m.anima(null); this.m.setPausa(true); window.Suoni&&window.Suoni.stopAll&&window.Suoni.stopAll(); this.setState({overlay:k==='aereo'?'aereo':'saia'}); }
-  chiudiSaia(){ const ov=this.state.overlay; if(ov!=='saia'&&ov!=='aereo') return; this.setState({overlay:null}); if(this.m) this.m.setPausa(false); }
+  apriSaia(k){ if(!this.ses||!this.ses.attiva) return; this.hold=null; this.m.anima(null); this.m.setPausa(true); window.Suoni&&window.Suoni.stopAll&&window.Suoni.stopAll(); this.setState({overlay:k==='aereo'?'aereo':k==='tuppetti'?'tuppetti':'saia'}); }
+  chiudiSaia(){ const ov=this.state.overlay; if(ov!=='saia'&&ov!=='aereo'&&ov!=='tuppetti') return; this.setState({overlay:null}); if(this.m) this.m.setPausa(false); }
   aereoPremio(d){ const s=this.ses, S=this.S; if(!s) return; const m=Math.max(0,Math.min(5000,+d.metri||0));
     S.aereoRecord=Math.max(+S.aereoRecord||0,m);
     if(s.aereoPremiato){ this.persist(); this.toast(`Bel volo: ${this.fmtM(m)}! Il premio dell'aereo si prende una volta al giorno.`); return; }
@@ -1579,7 +1592,7 @@ class Component extends DCLogic {
     this.torna();
   }
   torna(){ if(['saia','aereo','bancarella'].includes(this.state.overlay)) this.setState({overlay:null}); if(this.state.consegna) this.fineConsegna(); if(this.state.etna) this.setState({etna:null}); this.ses=null; this.persist(); const m=this.m; m.setGuida(false); m.camionTorna(); clearTimeout(this._vt); this.setState({venduti:null}); m.setModo('vetrina'); m.setTrattore(false); m.setStrumento(null); m.setMeteo({}); m.setOra(9); m.setPausa(false); this.N.forEach(n=>this.sync(n)); this.setState({schermata:'missioni',overlay:null}); }
-  toggliPausa(){ if(this.state.overlay==='video') return this.fineVideo(); if(this.state.schermata!=='gioco'||this.state.tut) return; const ov=this.state.overlay; if(ov==='bancarella') return this.chiudiBancarella(); if(ov==='etna'||ov==='saia'||ov==='aereo') return; if(ov==='potatura'||ov==='raccolta'||ov==='secca') return;
+  toggliPausa(){ if(this.state.overlay==='video') return this.fineVideo(); if(this.state.schermata!=='gioco'||this.state.tut) return; const ov=this.state.overlay; if(ov==='bancarella') return this.chiudiBancarella(); if(ov==='etna'||ov==='saia'||ov==='aereo'||ov==='tuppetti') return; if(ov==='potatura'||ov==='raccolta'||ov==='secca') return;
     const on=ov!=='pausa'; this.hold=null; this.m.anima(null); this.m.setPausa(on); this.setState({overlay:on?'pausa':null}); }
   chiudiOverlay(){ if(this._shopCapanno&&this.state.overlay==='bottega'){ this._shopCapanno=false; if(this.m) this.m.setPausa(false); return this.setState({overlay:null}); } this._shopCapanno=false; const g=this.state.schermata==='gioco'; this.setState({overlay:g?'pausa':null}); }
   compra(it){ if(it.tipo==='limo') return this.indossa(it); const S=this.S; if(S.soldi<it.prezzo) return this.toast('Non hai abbastanza soldi.');
@@ -1609,7 +1622,7 @@ class Component extends DCLogic {
     const base={ potHostRef:this.potHostRef, haMerav:!!st.merav, corgiM:st.merav?this.corgiEl():null, meravTesto1:this.meravTesti()[0], meravTesto2:this.meravTesti()[1], meravTesto3:this.meravTesti()[2], meravConta:S&&S.meraviglie>1?`ne hai trovati ${S.meraviglie}`:'il primo!', chiudiMerav:()=>this.chiudiMerav(), riascoltaMerav:()=>this.parlaMerav(), toggliMusica:()=>this.toggliMusica(), musicaLabel:this.musicaOn()?'Musica: accesa':'Musica: spenta', hostRef:this.hostRef, knobRef:this.knobRef, joyRef:this.joyRef, caricamento:!st.pronto, touch:st.touch,
       isLogin:sc==='login'&&!ov, isTitolo:sc==='titolo'&&!ov, isMissioni:sc==='missioni'&&!ov, isVideo:ov==='video'&&!!st.video, saltaVideo:()=>this.fineVideo(), isGenere:sc==='genere'&&!ov, isVideoIntro:!!st.videoIntro, videoSrc:(/\.dc\.html/.test(decodeURIComponent(location.pathname))?'app-gioco/tutorial.html':'tutorial.html')+'?gioco=1', chiudiVideo:()=>this.chiudiVideo(), videoCaricato:()=>{ if(window.speechSynthesis) speechSynthesis.cancel(); if(window.Ambiente) window.Ambiente.stop(); }, sceltaUomo:()=>this.scegliGenere('contadino'), sceltaDonna:()=>this.scegliGenere('contadina'), isPeriodo:sc==='periodo'&&!ov, isEventi:sc==='eventi', isGioco:sc==='gioco', isFine:sc==='fine',
       isPausa:ov==='pausa', isSecca:ov==='secca', isBottega:ov==='bottega', isQuaderno:ov==='quaderno', isClassifica:ov==='classifica', isPotatura:ov==='potatura'&&!!this.pot, isRaccolta:ov==='raccolta'&&!!this.rac,
-      haToast:!!st.toast, toast:st.toast||'', haVenduti:!!st.venduti&&!st.consegna, isEtna:ov==='etna'&&!!st.etna, isSaia:ov==='saia', isAereo:ov==='aereo', isBancarella:ov==='bancarella', giocaRegata:()=>this.apriSaia('saia'), giocaAereo:()=>this.apriSaia('aereo'), giocaEtnaBtn:()=>this.giocaEtna(), bancEtnaRec:S&&S.etnaRecord>0?`Il tuo record: ${this.fmtT(S.etnaRecord)}`:'Ancora nessun record', bancEtnaPremio:this.ses&&this.ses.etnaPremiata?'Premio di oggi già preso':'Premio: fino a 300 dobloni', chiudiBancarella:()=>this.chiudiBancarella(),
+      haToast:!!st.toast, toast:st.toast||'', haVenduti:!!st.venduti&&!st.consegna, isEtna:ov==='etna'&&!!st.etna, isSaia:ov==='saia', isAereo:ov==='aereo', isTuppetti:ov==='tuppetti', giocaTuppetti:()=>this.apriSaia('tuppetti'), isBancarella:ov==='bancarella', giocaRegata:()=>this.apriSaia('saia'), giocaAereo:()=>this.apriSaia('aereo'), giocaEtnaBtn:()=>this.giocaEtna(), bancEtnaRec:S&&S.etnaRecord>0?`Il tuo record: ${this.fmtT(S.etnaRecord)}`:'Ancora nessun record', bancEtnaPremio:this.ses&&this.ses.etnaPremiata?'Premio di oggi già preso':'Premio: fino a 300 dobloni', chiudiBancarella:()=>this.chiudiBancarella(),
       bancRegataRec:S&&S.saiaRecord>0?`Il tuo record: ${String(S.saiaRecord).replace('.',',')} s`:'Ancora nessun record', bancAereoRec:S&&S.aereoRecord>0?`Il tuo record: ${this.fmtM(S.aereoRecord)}`:'Ancora nessun record',
       bancRegataPremio:this.ses&&this.ses.saiaPremiata?'Premio di oggi già preso':'Premio: dobloni limone e punti', bancAereoPremio:this.ses&&this.ses.aereoPremiato?'Premio di oggi già preso':'Premio: dobloni limone e punti',etnaOfferta:!!st.etna&&st.etna.fase==='offerta', etnaInGioco:!!st.etna&&st.etna.fase==='gioco', etnaEsito:!!st.etna&&st.etna.fase==='esito',
       etnaTesto:st.etna?`Guida il camion sulla pista dell'Etna e prendi i limoni con la scritta ×. I ${this.fmtE(st.etna.inc)} di questa consegna si moltiplicano fino a quattro volte.`:'',
