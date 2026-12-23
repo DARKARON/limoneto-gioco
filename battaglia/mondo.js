@@ -37,11 +37,11 @@ const Mondo = (() => {
     g.add(maglia(new T.CylinderGeometry(0.05, 0.07, 0.22, 8), mPicciolo, 0, top + 0.05, 0), f);
     for (const s of [-1, 1]) {
       g.add(sfera(mBianco, 0.23, s * 0.31, 0.2, 0.78, 1.15), sfera(mNero, 0.115, s * 0.27, 0.17, 0.96, 1.1), sfera(mBianco, 0.035, s * 0.27 + 0.04, 0.23, 1.06));
-      const b = maglia(new T.BoxGeometry(0.42, 0.11, 0.1), mNero, s * 0.32, 0.49, 0.89); b.rotation.z = s * 0.42; g.add(b);
+      const b = maglia(new T.BoxGeometry(0.42, 0.11, 0.1), mNero, s * 0.32, 0.49, 0.89); b.rotation.z = s * 0.42; g.add(b); g['ciglio' + s] = b;
       const br = new T.Group(); br.position.set(s * 0.88, -0.1, 0.15); br.rotation.z = s * 0.7;
       br.add(maglia(new T.CylinderGeometry(0.07, 0.07, 0.6, 8), M[tipo], 0, -0.25, 0), sfera(mBianco, 0.17, 0, -0.6, 0)); g.add(br); g['braccio' + s] = br;
     }
-    const bocca = maglia(new T.TorusGeometry(0.27, 0.05, 8, 18, Math.PI), mNero, 0, -0.42, 0.88); bocca.rotation.x = 0.3; g.add(bocca);
+    const bocca = maglia(new T.TorusGeometry(0.27, 0.05, 8, 18, Math.PI), mNero, 0, -0.42, 0.88); bocca.rotation.x = 0.3; g.add(bocca); g.bocca = bocca;
     g.scale.setScalar(raggio); return g;
   }
   function spremuta() {
@@ -92,6 +92,11 @@ const Mondo = (() => {
     const e = { o, tipo, morto: false, passo(dt) { if (e.morto) return false; t += dt / dur; const k = Math.min(1, t); v.copy(typeof b === 'function' ? b() : b); o.position.lerpVectors(p, v, k); o.position.y += Math.sin(k * Math.PI) * arco; o.rotation.x += dt * 14; o.rotation.z += dt * 6; if (t >= 1) { e.morto = true; arrivo && arrivo(v); return false; } return true; } };
     vivi.push(e); return e;
   }
+  // ritratti dei personaggi per l'interfaccia, disegnati una volta con gli stessi modelli
+  function ritratto(tipo, felice) {
+    const s = new T.Scene(), c = new T.PerspectiveCamera(30, 1, 0.1, 20), p = personaggio(tipo, 1), l = new T.DirectionalLight(0xfff3d6, 1.1); l.position.set(2, 5, 3); p.braccio1.visible = p['braccio-1'].visible = false; p.rotation.y = 0.18; if (felice) { p.bocca.rotation.set(-0.3, 0, Math.PI); p.bocca.position.y = -0.2; p.bocca.scale.setScalar(1.25); for (const k of [-1, 1]) { p['ciglio' + k].rotation.z = -k * 0.25; p['ciglio' + k].position.y = 0.58; } }
+    s.add(p, new T.HemisphereLight(0xffffff, 0x9aa888, 1.05), l); c.position.set(0, 0.12, 5.6); const pr = r.getPixelRatio(); r.setPixelRatio(1); r.setSize(320, 320, false); r.render(s, c); const u = tela.toDataURL('image/png'); r.setPixelRatio(pr); misura(); return u;
+  }
   const bocca = () => cam.localToWorld(new T.Vector3(0.05, -0.27, -1.0));
   const avanti = (d = 1) => new T.Vector3(0, 0, -d).applyQuaternion(cam.quaternion);
   function tira(tipo, dest, arrivo) { rinculo = 1; vola(tipo, bocca(), dest, Math.max(0.16, dest.length() * 0.05), 0.12, 0.09, arrivo); }
@@ -140,6 +145,6 @@ const Mondo = (() => {
     passoMacchie(dt); r.render(scena, cam);
   }
   function pulisci() { vivi.splice(0).forEach(v => scena.remove(v.o)); mac.length = 0; }
-  return { T, scena, cam, arma, CSS, personaggio, spremuta, frutto, caricaArma, mostraColpi, schizzo, vola, tira, avanti, yaw, dir, sporca, passo, pulisci, chiediMoto,
+  return { ritratto, T, scena, cam, arma, CSS, personaggio, spremuta, frutto, caricaArma, mostraColpi, schizzo, vola, tira, avanti, yaw, dir, sporca, passo, pulisci, chiediMoto,
     set libero(v) { libero = v; primo = true; }, get giro() { return giro; }, guarda(y, p) { tr.yaw = y; tr.pitch = p; } };
 })();
