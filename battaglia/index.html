@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Battaglia di agrumi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Limoni contro arance in realtà aumentata: inquadra l'avversario e tira.">
+<meta name="theme-color" content="#0b6b2f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Battaglia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../icona-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap">
+<style>
+:root{--verde:#0b6b2f;--scuro:#06451d;--limone:#ffdc2e;--arancia:#ff8a1f;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--verde);color:#fff;font:700 17px/1.4 Nunito,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#video,#scena,#macchie{position:fixed;inset:0;width:100%;height:100%}
+#video{object-fit:cover;background:var(--verde)}
+#macchie{pointer-events:none}
+#scena{touch-action:none}
+body:not(.camera) #video{visibility:hidden}
+h1,h2,button,.num{font-family:Fredoka,"Trebuchet MS",sans-serif}
+h1{font-size:clamp(42px,13vw,68px);line-height:.92;margin:0;font-weight:700;text-shadow:0 4px 0 rgba(0,0,0,.2)}
+h2{font-size:32px;line-height:1.08;margin:0;font-weight:700}
+p{margin:0}
+button,.btn{appearance:none;border:0;border-radius:22px;min-height:58px;padding:12px 20px;font-size:21px;font-weight:600;color:#123;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer;width:100%;text-align:center;text-decoration:none;display:block}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.giallo{background:var(--limone);color:#3a2f00}.arancio{background:var(--arancia);color:#351600}
+.vuoto{background:rgba(255,255,255,.18);color:#fff;box-shadow:none}
+.schermo{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:calc(20px + var(--t)) 22px calc(20px + var(--b));text-align:center;overflow-y:auto}
+.schermo.su{display:flex}
+.schermo>*{max-width:420px;width:100%}
+.pieno{background:var(--verde);justify-content:center}
+#menu{justify-content:space-between}
+#menu .giu{display:grid;gap:12px}
+#menu a{color:#fff;font-size:16px;padding:8px}
+.velo{background:rgba(6,69,29,.86);justify-content:center}
+.coppia{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#qr{background:#fff;border-radius:22px;padding:14px;width:min(62vw,250px);aspect-ratio:1}
+#qr svg{display:block;width:100%;height:100%}
+#codice{font-size:54px;letter-spacing:.16em;padding-left:.16em;font-weight:700;color:var(--limone);line-height:1}
+input{width:100%;border:0;border-radius:22px;font:700 44px Fredoka,sans-serif;text-align:center;letter-spacing:.2em;text-transform:uppercase;padding:14px;color:#123;-webkit-user-select:text;user-select:text}
+#errore{color:var(--limone);min-height:1.4em}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:14px;text-align:left}
+.barra{height:14px;border-radius:9px;background:rgba(0,0,0,.3);overflow:hidden}.barra i{display:block;height:100%;width:0;background:var(--limone);transition:width .3s}
+/* gioco */
+#hud{position:fixed;inset:0;display:none;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.55)}
+#hud.su{display:block}
+#alto{position:absolute;left:14px;right:14px;top:calc(12px + var(--t));display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start}
+.vita{height:24px;border-radius:14px;background:rgba(0,0,0,.5);border:3px solid #fff;overflow:hidden}
+.vita i{display:block;height:100%;width:100%;transition:width .2s;background:var(--c)}
+.lui .vita{transform:scaleX(-1)}
+.lui{text-align:right}
+.nome{font-size:15px;font-weight:900}
+#centro{font-size:30px;line-height:1;font-weight:700;text-align:center;min-width:62px}
+#centro small{display:block;font:800 14px Nunito,sans-serif}
+#mirino{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;color:#fff;transition:transform .1s,color .1s}
+#mirino.ok{color:var(--limone);transform:scale(.82)}#mirino.testa{color:#ff4a3a;transform:scale(.7)}
+#mirino.colto{transform:scale(1.35)}
+#avviso{position:absolute;left:16px;right:16px;top:25%;text-align:center;font:700 34px/1.05 Fredoka,sans-serif;opacity:0;transition:opacity .2s}
+#avviso.su{opacity:1}
+#conto{position:absolute;inset:0;display:grid;place-items:center;font:700 150px Fredoka,sans-serif;color:var(--limone)}
+.lato{position:absolute;top:50%;margin-top:-30px;width:46px;height:60px;color:var(--arancia);display:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.lato.su{display:block}#sx{left:8px}#dx{right:8px;transform:scaleX(-1)}
+#basso{position:absolute;left:18px;right:18px;bottom:calc(22px + var(--b));display:flex;justify-content:space-between;align-items:end}
+#basso button{pointer-events:auto;touch-action:none}
+#ricarica{width:auto;min-height:54px;font-size:18px;padding:8px 16px;background:rgba(0,0,0,.5);color:#fff;box-shadow:none;border:3px solid #fff}
+#ricarica b{font-size:25px}
+#spara{width:112px;height:112px;border-radius:50%;padding:0;font-size:25px;background:var(--mio,var(--limone));color:#3a2200;border:5px solid #fff}
+#esci{position:absolute;left:14px;top:calc(78px + var(--t));width:44px;min-height:44px;padding:0;pointer-events:auto;background:rgba(0,0,0,.45);color:#fff;box-shadow:none;font-size:24px}
+#dolore{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px #e0281a;opacity:0;transition:opacity .5s}
+.dati{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dati b{display:block;font:700 34px/1.1 Fredoka,sans-serif;color:var(--limone)}.dati span{font-size:15px}
+@media (max-height:620px){h1{font-size:40px}button,.btn{min-height:50px}#qr{width:170px}}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<canvas id="scena"></canvas>
+<canvas id="macchie"></canvas>
+<div id="dolore"></div>
+
+<div id="hud">
+  <div id="alto">
+    <div class="io"><div class="nome" id="nomeIo">Tu</div><div class="vita"><i id="vitaIo"></i></div></div>
+    <div id="centro" class="num"></div>
+    <div class="lui"><div class="nome" id="nomeLui">Avversario</div><div class="vita"><i id="vitaLui"></i></div></div>
+  </div>
+  <button id="esci" aria-label="Esci dalla partita">×</button>
+  <div id="mirino"><svg viewBox="0 0 84 84" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="42" cy="42" r="27"/><path d="M42 4v14M42 66v14M4 42h14M66 42h14"/><circle cx="42" cy="42" r="2"/></svg></div>
+  <div id="avviso" role="status"></div>
+  <div id="conto"></div>
+  <svg id="sx" class="lato" viewBox="0 0 46 60"><path fill="currentColor" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M4 30 40 5v50z"/></svg>
+  <svg id="dx" class="lato" viewBox="0 0 46 60"><path fill="currentColor" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M4 30 40 5v50z"/></svg>
+  <div id="basso"><button id="ricarica"><b id="colpi">8</b> ricarica</button><button id="spara">Tira</button></div>
+</div>
+
+<section class="schermo su" id="menu">
+  <h1>Battaglia di agrumi</h1>
+  <div class="giu">
+    <button class="giallo" id="bSfida">Sfida un amico</button>
+    <button class="arancio" id="bSolo">Gioca da solo</button>
+    <div class="coppia"><button class="vuoto" id="bCodice">Ho un codice</button><button class="vuoto" id="bCome">Come si gioca</button></div>
+    <a href="../">Torna al limoneto</a>
+  </div>
+</section>
+
+<section class="schermo pieno" id="come">
+  <h2>Come si gioca</h2>
+  <ul>
+    <li>Servono due telefoni, uno a testa. Va bene un Android contro un iPhone.</li>
+    <li>Uno crea la sfida, l'altro inquadra il QR. Meglio se siete sulla stessa wifi.</li>
+    <li>Inquadra l'avversario: quando il mirino diventa giallo sei sul corpo, rosso sulla testa. Tira.</li>
+    <li>Per difenderti nasconditi: dietro una porta o un muretto non ti prendono.</li>
+    <li>Se passa un bicchiere di spremuta, colpiscilo: ridà vita.</li>
+    <li>Conta chiunque stia nel mirino, quindi giocate solo voi due nella stanza.</li>
+    <li>Guardate dove mettete i piedi: niente scale, balconi o strada.</li>
+  </ul>
+  <button class="giallo" data-vai="menu">Ho capito</button>
+</section>
+
+<section class="schermo pieno" id="scelta">
+  <h2>Con che cosa tiri?</h2>
+  <div class="coppia"><button class="giallo" data-frutto="limone">Limoni</button><button class="arancio" data-frutto="arancia">Arance</button></div>
+  <p id="sceltaNota"></p>
+  <button class="vuoto" data-vai="menu">Indietro</button>
+</section>
+
+<section class="schermo pieno" id="unisciti">
+  <h2>Entra nella sfida</h2>
+  <p>Scrivi il codice di 4 lettere che vedi sul telefono dell'avversario.</p>
+  <input id="campo" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Codice della sfida">
+  <button class="giallo" id="bEntra">Entra</button>
+  <button class="vuoto" data-vai="menu">Indietro</button>
+</section>
+
+<section class="schermo pieno" id="prep">
+  <h2 id="prepT">Preparo la battaglia</h2><p id="prepP"></p><div class="barra"><i id="prepB"></i></div>
+</section>
+
+<section class="schermo pieno" id="attesa">
+  <h2>Fai inquadrare questo all'avversario</h2>
+  <div id="qr"></div>
+  <p>oppure digli il codice</p><div id="codice" class="num"></div>
+  <button class="giallo" id="bManda">Manda il link</button>
+  <button class="vuoto" id="bAnnulla">Annulla</button>
+</section>
+
+<section class="schermo pieno" id="problema">
+  <h2 id="probT"></h2><p id="probP"></p>
+  <button class="giallo" id="probB">Riprova</button><button class="vuoto" id="probM">Torna al menu</button>
+</section>
+
+<section class="schermo velo" id="fine">
+  <h1 id="fineT"></h1><p id="fineP"></p>
+  <div class="dati"><div><b id="d1"></b><span id="e1"></span></div><div><b id="d2"></b><span id="e2"></span></div><div><b id="d3"></b><span id="e3"></span></div></div>
+  <button class="giallo" id="bAncora">Rivincita</button>
+  <button class="vuoto" id="bMenu">Torna al menu</button>
+</section>
+
+<script src="libs/three.min.js"></script>
+<script src="mondo.js?v=1"></script>
+<script src="suoni.js?v=1"></script>
+<script src="occhio.js?v=1"></script>
+<script src="rete.js?v=1"></script>
+<script src="gioco.js?v=1"></script>
+</body>
+</html>
