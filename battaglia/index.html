@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Battaglia">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="../favicon.png">
-<link rel="apple-touch-icon" href="../icona-192.png">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icona-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap">
 <style>
 :root{--verde:#0b6b2f;--scuro:#06451d;--limone:#ffdc2e;--arancia:#ff8a1f;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
@@ -162,11 +162,17 @@ ul{margin:0;padding:0;list-style:none;display:grid;gap:14px;text-align:left}
   <button class="vuoto" id="bMenu">Torna al menu</button>
 </section>
 
+<script>
+// Se qualcosa non parte, lo dice sullo schermo invece di lasciare i pulsanti muti.
+function guasto(t){var m=document.querySelector('#menu .giu');if(!m||document.getElementById('guasto'))return;var p=document.createElement('p');p.id='guasto';p.textContent=t;m.prepend(p)}
+(function(){var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))guasto('Questo browser non ha la grafica 3D (WebGL) attiva, quindi il gioco non parte.')})();
+addEventListener('error',function(e){guasto('Il gioco non è partito: '+(e.message||('file mancante '+((e.target&&(e.target.src||e.target.href))||''))))},true);
+</script>
 <script src="libs/three.min.js"></script>
-<script src="mondo.js?v=1"></script>
-<script src="suoni.js?v=1"></script>
-<script src="occhio.js?v=1"></script>
-<script src="rete.js?v=1"></script>
-<script src="gioco.js?v=1"></script>
+<script src="mondo.js?v=2"></script>
+<script src="suoni.js?v=2"></script>
+<script src="occhio.js?v=2"></script>
+<script src="rete.js?v=2"></script>
+<script src="gioco.js?v=2"></script>
 </body>
 </html>
