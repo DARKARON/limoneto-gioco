@@ -64,14 +64,16 @@
   // --- oggetti in giro ---
   const nemici = [], bicchieri = [], palle = []; let daNascere = 0, punteggio = 0, ond = 0, prossimoB = 0;
   const togli = (l, o) => { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); W.scena.remove(o.o); }, via = (l) => { while (l.length) togli(l, l[0]); };
-  function nasceBicchiere() { const o = W.spremuta(), y = W.yaw() + (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.2); o.position.copy(W.dir(y, 0.05, 2.8)); W.scena.add(o); bicchieri.push({ o, t: 9, y0: o.position.y }); avviso('Spremuta in arrivo: colpiscila!'); }
+  function nasceBicchiere() { const o = W.spremuta(); let y = W.yaw() + (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.2); if (modo === 'solo') y = dentro(y); o.position.copy(W.dir(y, 0.05, 2.8)); W.scena.add(o); bicchieri.push({ o, t: 9, y0: o.position.y }); avviso('Spremuta in arrivo: colpiscila!'); }
   function passoBicchieri(dt, t) { if (attivo && t > prossimoB) { prossimoB = t + 22 + Math.random() * 8; if (vita < 100) nasceBicchiere(); } for (const b of [...bicchieri]) { b.t -= dt; b.o.position.y = b.y0 + Math.sin(t * 2.4) * 0.12; b.o.rotation.y += dt * 1.5; if (b.t < 0) togli(bicchieri, b); } }
 
   // --- da solo ---
+  // da solo tutto arriva nei 180 gradi davanti a dove guardavi al "Via!"
+  let fronte = 0; const MEZZO = Math.PI / 2 - 0.12, dentro = (y) => { const d = Math.atan2(Math.sin(y - fronte), Math.cos(y - fronte)); return fronte + Math.max(-MEZZO, Math.min(MEZZO, d)); };
   const centro = () => { $('centro').textContent = modo === 'duello' ? punti[ospite ? 1 : 0] + ' : ' + punti[ospite ? 0 : 1] : punteggio; const s = document.createElement('small'); s.textContent = modo === 'duello' ? 'round ' + round : 'ondata ' + ond; $('centro').appendChild(s); };
   function nasci(i) {
-    const grosso = ond > 2 && i % 4 === 3, r = grosso ? 0.55 : 0.36, o = W.personaggio(altro(mio), r), ampio = Math.min(Math.PI, 0.55 + ond * 0.45);
-    const n = { o, r, grosso, vita: grosso ? 3 : 1, y: W.yaw() + (Math.random() * 2 - 1) * ampio, p: -0.12 + Math.random() * 0.35, d: 4.2 + Math.random() * 1.8, f: Math.random() * 6, v: (Math.random() < 0.5 ? -1 : 1) * (0.08 + ond * 0.03), carica: 1.8 + Math.random() * 2.6, botta: 0, nato: 0 };
+    const grosso = ond > 2 && i % 4 === 3, r = grosso ? 0.55 : 0.36, o = W.personaggio(altro(mio), r), ampio = Math.min(MEZZO, 0.55 + ond * 0.3);
+    const n = { o, r, grosso, vita: grosso ? 3 : 1, y: fronte + (Math.random() * 2 - 1) * ampio, p: -0.12 + Math.random() * 0.35, d: 4.2 + Math.random() * 1.8, f: Math.random() * 6, v: (Math.random() < 0.5 ? -1 : 1) * (0.08 + ond * 0.03), carica: 1.8 + Math.random() * 2.6, botta: 0, nato: 0 };
     o.position.copy(W.dir(n.y, n.p, n.d)); W.scena.add(o); nemici.push(n);
   }
   function ondata1() { if (modo !== 'solo' || !attivo) return; ond++; centro(); avviso('Ondata ' + ond); const q = Math.min(9, 2 + ond); daNascere = q; for (let i = 0; i < q; i++) dopo(500 + i * Math.max(350, 1300 - ond * 100), () => { daNascere--; nasci(i); }); }
@@ -79,7 +81,7 @@
     let s = false, d = false; const inv = W.cam.quaternion.clone().invert(), hf = Math.atan(Math.tan(Math.PI / 6) * W.cam.aspect);
     const lato = (p) => { const v = p.clone().applyQuaternion(inv), a = Math.atan2(v.x, -v.z); if (a < -hf) s = true; else if (a > hf) d = true; };
     for (const n of nemici) {
-      n.nato = Math.min(1, n.nato + dt * 3); n.y += n.v * Math.sin(t * 0.7 + n.f) * dt * 3; n.d = Math.max(2.4, n.d - dt * 0.09); n.botta = Math.max(0, n.botta - dt * 4);
+      n.nato = Math.min(1, n.nato + dt * 3); n.y += n.v * Math.sin(t * 0.7 + n.f) * dt * 3; { const y = dentro(n.y); if (Math.abs(y - n.y) > 1e-6) { n.y = y; n.v = -n.v; } } n.d = Math.max(2.4, n.d - dt * 0.09); n.botta = Math.max(0, n.botta - dt * 4);
       n.o.position.copy(W.dir(n.y, n.p + Math.sin(t * 1.8 + n.f) * 0.06, n.d)); n.o.lookAt(0, n.o.position.y * 0.3, 0); n.o.rotation.z = Math.sin(t * 3 + n.f) * 0.12; n.o.scale.setScalar(n.r * n.nato * (1 + n.botta * 0.25));
       n.carica -= dt; if (n.o['braccio1']) n.o['braccio1'].rotation.z = n.carica < 0.5 ? 2.6 : 0.7;
       if (attivo && !n.ko && n.carica < 0) { n.carica = Math.max(1.5, 4.2 - ond * 0.25) + Math.random() * 1.6; Suoni.fischio(); const p = W.vola(altro(mio), n.o.position, () => W.cam.localToWorld(new V3(0, -0.05, -0.3)), 1.7, 0.45, 0.13, () => { subisci(n.grosso ? 15 : 10, altro(mio)); if (!vita) fineSolo(); }); palle.push(p); }
@@ -92,7 +94,7 @@
   async function solo() {
     try { await prepara(false); } catch (e) {}
     modo = 'solo'; punteggio = ond = daNascere = 0; vitaLui = 0; campo(); $('nomeLui').parentNode.style.visibility = 'hidden'; pieno(); centro();
-    dopo(700, () => { if (!W.giro) avviso('Trascina il dito per girarti', 2500); conta(() => { attivo = true; prossimoB = performance.now() / 1000 + 18; ondata1(); }); });
+    dopo(700, () => { if (!W.giro) avviso('Trascina il dito per girarti', 2500); conta(() => { attivo = true; fronte = W.yaw(); prossimoB = performance.now() / 1000 + 18; ondata1(); }); });
   }
   function fineSolo() {
     if (!attivo) return; attivo = false; scorda(); Suoni.perso(); let rec = 0; try { rec = +localStorage.getItem('battaglia-record') || 0; if (punteggio > rec) localStorage.setItem('battaglia-record', punteggio); } catch (e) {}
@@ -174,7 +176,7 @@
     W.passo(dt);
   }
   requestAnimationFrame(ciclo);
-  if (location.hostname === 'localhost') window.__prova = { nemici, get s() { return { modo, attivo, vita, vitaLui, colpi, round, punti, punteggio, ond, mio, ospite, tirati, presi }; }, mira(o) { const p = o.position; W.guarda(Math.atan2(-p.x, -p.z), Math.atan2(p.y, Math.hypot(p.x, p.z))); }, tira };
+  if (location.hostname === 'localhost') window.__prova = { nemici, bicchieri, cura() { vita = 90; }, get s() { return { modo, attivo, vita, vitaLui, colpi, round, punti, punteggio, ond, mio, ospite, tirati, presi }; }, mira(o) { const p = o.position; W.guarda(Math.atan2(-p.x, -p.z), Math.atan2(p.y, Math.hypot(p.x, p.z))); }, tira };
 
   const link = new URLSearchParams(location.search).get('sfida');
   if (link && /^[A-Za-z]{4}$/.test(link)) { $('campo').value = link.toUpperCase(); mostra('unisciti'); }
