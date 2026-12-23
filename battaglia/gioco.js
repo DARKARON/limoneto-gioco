@@ -65,7 +65,7 @@
       const palla = palle.find(p => !p.morto && nelMirino(p.o.position, 0.28));
       if (palla) { palla.morto = true; presi++; punteggio += 5; segno(); serie(true); pop('+5', 'bianca'); const p = palla.o.position.clone(); W.tira(mio, p, () => { W.schizzo(p, palla.tipo, 0.6); Suoni.ciac(); }); centro(); return; }
       const n = nemici.filter(n => !n.ko && nelMirino(n.o.position, n.r)).sort((a, b) => a.o.position.length() - b.o.position.length())[0];
-      serie(!!n); if (n) { presi++; segno(); n.vita--; if (n.vita <= 0) n.ko = true; W.tira(mio, n.o.position.clone(), p => { W.schizzo(p, mio, n.r * 2.6); Suoni.ciac(); n.botta = 1; if (n.ko) { togli(nemici, n); W.schizzo(n.o.position, altro(mio), n.r * 3.4); punteggio += n.grosso ? 30 : 10; pop(ciac() + ' +' + (n.grosso ? 30 : 10)); centro(); if (!nemici.length && !daNascere) dopo(700, ondata1); } }); }
+      serie(!!n); if (n) { presi++; segno(); n.vita--; if (n.vita <= 0) n.ko = true; W.tira(mio, n.o.position.clone(), p => { W.schizzo(p, mio, n.r * 2.6); Suoni.ciac(); n.botta = 1; if (n.ko && nemici.includes(n)) { togli(nemici, n); W.schizzo(n.o.position, altro(mio), n.r * 3.4); punteggio += n.grosso ? 30 : 10; pop(ciac() + ' +' + (n.grosso ? 30 : 10)); centro(); if (!nemici.length && !daNascere && attivo) { avviso('Ondata superata!', 2000); Suoni.vita(); dopo(4000, ondata1); } } }); }
       else { const d = W.avanti(9); d.y -= 1.2; W.tira(mio, d); }
     }
   }
@@ -82,21 +82,22 @@
   // --- da solo ---
   // da solo tutto arriva nei 180 gradi davanti a dove guardavi al "Via!"
   let fronte = 0; const MEZZO = Math.PI / 2 - 0.12, dentro = (y) => { const d = Math.atan2(Math.sin(y - fronte), Math.cos(y - fronte)); return fronte + Math.max(-MEZZO, Math.min(MEZZO, d)); };
-  const centro = () => { const io = ospite ? 1 : 0, duo = modo === 'duello', p = [punti[io], punti[1 - io]]; $('centro').textContent = duo ? p.join(' : ') : punteggio; const s = document.createElement('small'); s.textContent = duo ? 'Round ' + Math.max(1, round) : 'punti'; $('centro').appendChild(s); $('ondata').textContent = 'Ondata ' + Math.max(1, ond); ['stIo', 'stLui'].forEach((e, i) => [...$(e).children].forEach((c, j) => c.classList.toggle('ok', j < p[i]))); };
+  const centro = () => { const io = ospite ? 1 : 0, duo = modo === 'duello', p = [punti[io], punti[1 - io]]; $('centro').textContent = duo ? p.join(' : ') : punteggio; const s = document.createElement('small'); s.textContent = duo ? 'Round ' + Math.max(1, round) : 'punti'; $('centro').appendChild(s); if (!duo) { $('ondata').textContent = 'Ondata ' + Math.max(1, ond); $('ondata').append(testo('small', 'restano ' + (nemici.length + daNascere))); } ['stIo', 'stLui'].forEach((e, i) => [...$(e).children].forEach((c, j) => c.classList.toggle('ok', j < p[i]))); };
   function nasci(i) {
     const grosso = ond > 2 && i % 4 === 3, r = grosso ? 0.55 : 0.36, o = W.personaggio(altro(mio), r), ampio = Math.min(MEZZO, 0.55 + ond * 0.3);
-    const n = { o, r, grosso, vita: grosso ? 3 : 1, y: fronte + (Math.random() * 2 - 1) * ampio, p: -0.12 + Math.random() * 0.35, d: 4.2 + Math.random() * 1.8, f: Math.random() * 6, v: (Math.random() < 0.5 ? -1 : 1) * (0.08 + ond * 0.03), carica: 1.8 + Math.random() * 2.6, botta: 0, nato: 0 };
+    const n = { o, r, grosso, vita: grosso ? 3 : 1, y: fronte + (Math.random() * 2 - 1) * ampio, p: -0.12 + Math.random() * 0.35, d: 4.2 + Math.random() * 1.8, f: Math.random() * 6, v: (Math.random() < 0.5 ? -1 : 1) * Math.min(0.3, 0.07 + ond * 0.018), carica: 2.8 + Math.random() * 2.6, botta: 0, nato: 0 };
     o.position.copy(W.dir(n.y, n.p, n.d)); W.scena.add(o); nemici.push(n);
   }
-  function ondata1() { if (modo !== 'solo' || !attivo) return; ond++; centro(); avviso('Ondata ' + ond); const q = Math.min(9, 2 + ond); daNascere = q; for (let i = 0; i < q; i++) dopo(500 + i * Math.max(350, 1300 - ond * 100), () => { daNascere--; nasci(i); }); }
+  function ondata1() { if (modo !== 'solo' || !attivo) return; ond++; avviso('Ondata ' + ond); daNascere = Math.min(8, 2 + Math.floor(ond / 2)); centro(); let i = 0; const max = ond < 4 ? 2 : ond < 8 ? 3 : 4; // quanti insieme in campo
+    const nuovo = () => { if (nemici.length < max) { nasci(i++); daNascere--; } if (daNascere) dopo(Math.max(1200, 2600 - ond * 120), nuovo); }; dopo(1600, nuovo); }
   function passoNemici(dt, t) {
     let s = false, d = false; const inv = W.cam.quaternion.clone().invert(), hf = Math.atan(Math.tan(Math.PI / 6) * W.cam.aspect);
     const lato = (p) => { const v = p.clone().applyQuaternion(inv), a = Math.atan2(v.x, -v.z); if (a < -hf) s = true; else if (a > hf) d = true; };
     for (const n of nemici) {
-      n.nato = Math.min(1, n.nato + dt * 3); n.y += n.v * Math.sin(t * 0.7 + n.f) * dt * 3; { const y = dentro(n.y); if (Math.abs(y - n.y) > 1e-6) { n.y = y; n.v = -n.v; } } n.d = Math.max(2.4, n.d - dt * 0.09); n.botta = Math.max(0, n.botta - dt * 4);
+      n.nato = Math.min(1, n.nato + dt * 3); n.y += n.v * Math.sin(t * 0.7 + n.f) * dt * 3; { const y = dentro(n.y); if (Math.abs(y - n.y) > 1e-6) { n.y = y; n.v = -n.v; } } n.d = Math.max(2.4, n.d - dt * 0.06); n.botta = Math.max(0, n.botta - dt * 4);
       n.o.position.copy(W.dir(n.y, n.p + Math.sin(t * 1.8 + n.f) * 0.06, n.d)); n.o.lookAt(0, n.o.position.y * 0.3, 0); n.o.rotation.z = Math.sin(t * 3 + n.f) * 0.12; n.o.scale.setScalar(n.r * n.nato * (1 + n.botta * 0.25));
       n.carica -= dt; if (n.o['braccio1']) n.o['braccio1'].rotation.z = n.carica < 0.5 ? 2.6 : 0.7;
-      if (attivo && !n.ko && n.carica < 0) { n.carica = Math.max(1.5, 4.2 - ond * 0.25) + Math.random() * 1.6; Suoni.fischio(); const p = W.vola(altro(mio), n.o.position, () => W.cam.localToWorld(new V3(0, -0.05, -0.3)), 1.7, 0.45, 0.13, () => { subisci(n.grosso ? 15 : 10, altro(mio)); if (!vita) fineSolo(); }); palle.push(p); }
+      if (attivo && !n.ko && n.carica < 0) { n.carica = Math.max(2.4, 5.2 - ond * 0.2) + Math.random() * 2; Suoni.fischio(); const p = W.vola(altro(mio), n.o.position, () => W.cam.localToWorld(new V3(0, -0.05, -0.3)), 1.7, 0.45, 0.13, () => { subisci(n.grosso ? 15 : 10, altro(mio)); if (!vita) fineSolo(); }); palle.push(p); }
       lato(n.o.position);
     }
     for (let i = palle.length - 1; i >= 0; i--) if (palle[i].morto) palle.splice(i, 1);
