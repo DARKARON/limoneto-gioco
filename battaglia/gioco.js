@@ -40,9 +40,9 @@
     }
     if (persone) { $('prepP').textContent = 'Insegno al telefono a riconoscere l\'avversario. La prima volta ci mette un po\'.'; try { await Occhio.prepara(k => $('prepB').style.width = k * 100 + '%'); } catch (e) { console.warn(e); throw { titolo: 'Non riesco a partire', testo: 'Il riconoscimento non si è caricato. Controlla la connessione e riprova.' }; } }
   }
-  function ferma() { scorda(); attivo = false; modo = 'fermo'; premuto = false; $('conto').textContent = ''; $('avviso').classList.remove('su'); $('dolore').style.opacity = 0; Occhio.ferma(); Rete.chiudi(); W.pulisci(); via(nemici); via(bicchieri); palle.length = 0; W.arma.visible = false; $('sx').classList.remove('su'); $('dx').classList.remove('su'); }
+  function ferma() { scorda(); squadraFerma(); attivo = false; modo = 'fermo'; premuto = false; $('conto').textContent = ''; $('avviso').classList.remove('su'); $('dolore').style.opacity = 0; Occhio.ferma(); Rete.chiudi(); W.pulisci(); via(nemici); via(bicchieri); palle.length = 0; W.arma.visible = false; $('sx').classList.remove('su'); $('dx').classList.remove('su'); }
   function menu() { ferma(); Occhio.chiudi(); try { veglia && veglia.release(); } catch (e) {} veglia = null; modo = 'menu'; tMenu = turno = 0; eroi.visible = true; W.libero = false; scriviRecord(); if (location.search) history.replaceState(null, '', location.pathname); mostra('menu'); }
-  function campo() { eroi.visible = false; W.pulisci(); W.libero = true; W.caricaArma(mio); W.arma.visible = true; document.body.style.setProperty('--mio', W.CSS[mio]); $('vitaIo').style.setProperty('--c', W.CSS[mio]); $('vitaLui').style.setProperty('--c', W.CSS[altro(mio)]); $('fIo').src = FACCE[mio]; $('fLui').src = FACCE[altro(mio)]; $('hud').classList.toggle('solo', modo === 'solo'); serie(false); tirati = presi = teste = 0; mostra(null); }
+  function campo() { eroi.visible = false; W.pulisci(); W.libero = true; W.caricaArma(mio); W.arma.visible = true; document.body.style.setProperty('--mio', W.CSS[mio]); $('vitaIo').style.setProperty('--c', W.CSS[mio]); $('vitaLui').style.setProperty('--c', W.CSS[altro(mio)]); $('fIo').src = FACCE[mio]; $('fLui').src = FACCE[altro(mio)]; $('hud').classList.toggle('solo', modo === 'solo'); $('hud').classList.toggle('sq', modo === 'squadra'); $('chi').textContent = ''; $('cronaca').textContent = ''; serie(false); tirati = presi = teste = 0; mostra(null); }
   function hud() { $('vitaIo').style.width = vita + '%'; $('scIo').style.width = vita + '%'; $('vitaLui').style.width = $('scLui').style.width = vitaLui + '%'; $('pIo').classList.toggle('poca', vita < 26); $('pLui').classList.toggle('poca', vitaLui < 26); spicchi(colpi); W.mostraColpi(colpi); }
   const SP = [...$('spicchi').children]; let spN = -1; function spicchi(n) { if (n === spN) return; spN = n; SP.forEach((p, i) => p.classList.toggle('no', i >= n)); }
   function pieno() { $('ricarica').classList.remove('gira'); vita = 100; colpi = COLPI; ricaricando = 0; hud(); }
@@ -55,6 +55,7 @@
     const ora = performance.now(); if (!attivo || ricaricando || ora - ultimoTiro < CADENZA) return; if (!colpi) return ricarica();
     ultimoTiro = ora; colpi--; tirati++; Suoni.tiro(); hud(); if (!colpi) dopo(250, ricarica);
     const b = bicchieri.find(b => nelMirino(b.o.position, 0.3)); if (b) { togli(bicchieri, b); presi++; serie(true); pop('+25 vita', 'bianca'); W.tira(mio, b.o.position.clone(), p => { W.schizzo(p, 'arancia', 0.7); }); cura(); return; }
+    if (modo === 'squadra') return tiraSquadra();
     if (modo === 'duello') {
       const z = Occhio.zona(), d = W.avanti(z ? 3.2 : 9); if (!z) d.y -= 1.2;
       if (z) { presi++; if (z === 'testa') teste++; Rete.manda({ t: 'preso', z, r: round }); segno(); pop(z === 'testa' ? 'In testa!' : ciac(), z === 'testa' ? 'rossa' : ''); }
@@ -70,7 +71,7 @@
   }
   let tSegno; function segno() { $('mirino').classList.add('colto'); clearTimeout(tSegno); tSegno = setTimeout(() => $('mirino').classList.remove('colto'), 130); }
   function subisci(n, tipo) { if (!attivo) return; vita = Math.max(0, vita - n); serie(false); W.sporca(tipo); Suoni.colpito(); $('dolore').style.transition = 'none'; $('dolore').style.opacity = 0.85; requestAnimationFrame(() => requestAnimationFrame(() => { $('dolore').style.transition = ''; $('dolore').style.opacity = vita < 26 ? 0.3 : 0; })); hud(); }
-  function cura() { vita = Math.min(100, vita + 25); $('dolore').style.opacity = 0; Suoni.vita(); hud(); if (modo === 'duello') Rete.manda({ t: 'vita', v: vita }); }
+  function cura() { vita = Math.min(100, vita + 25); $('dolore').style.opacity = 0; Suoni.vita(); hud(); if (modo === 'duello') Rete.manda({ t: 'vita', v: vita }); if (modo === 'squadra') invia({ t: 'spremuta' }); }
 
   // --- oggetti in giro ---
   const nemici = [], bicchieri = [], palle = []; let daNascere = 0, punteggio = 0, ond = 0, prossimoB = 0;
@@ -112,30 +113,35 @@
     faccia(false); $('fineT').textContent = 'Spremuto!'; $('fineP').textContent = punteggio > rec ? 'Hai fatto il tuo nuovo record.' : 'Il tuo record è ' + rec + '.';
     dati(punteggio, 'punti', ond, ond === 1 ? 'ondata' : 'ondate', prec(), 'precisione'); $('bAncora').textContent = 'Gioca ancora'; dopo(700, () => mostra('fine'));
   }
-  function faccia(v) { $('fineF').src = (v ? FELICI : FACCE)[mio]; $('fine').classList.toggle('perso', !v); }
+  function faccia(v) { $('classifica').textContent = ''; $('fineF').src = (v ? FELICI : FACCE)[mio]; $('fine').classList.toggle('perso', !v); }
   const prec = () => tirati ? Math.round(presi / tirati * 100) + '%' : '0%';
   function dati(a, b, c, d, e, f) { [a, c, e].forEach((v, i) => $('d' + (i + 1)).textContent = v); [b, d, f].forEach((v, i) => $('e' + (i + 1)).textContent = v); }
 
   // --- duello: chi crea la sfida fa da arbitro ---
   let prontoLui = false, prontoIo = false;
+  const indirizzo = (c) => location.origin + location.pathname + '?sfida=' + c;
+  const caricaQr = () => window.qrcode ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'libs/qrcode.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+  function disegnaQr(el, url) { const q = qrcode(0, 'M'); q.addData(url); q.make(); el.innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); }
+  async function condividi(b, url) { const t = b.textContent; try { if (navigator.share) await navigator.share({ title: 'Battaglia di agrumi', text: 'Ti sfido a limoni e arance!', url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link copiato'; setTimeout(() => b.textContent = t, 1800); } } catch (e) {} }
   async function creaSfida() {
     try { await prepara(true); ospite = false; Rete.senti = ricevi; const c = await Rete.crea(() => { Rete.manda({ t: 'ciao', f: mio }); });
-      const url = location.origin + location.pathname + '?sfida=' + c; $('codice').textContent = c; if (!window.qrcode) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'libs/qrcode.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
-      const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); $('bManda').onclick = async () => { try { if (navigator.share) await navigator.share({ title: 'Battaglia di agrumi', text: 'Ti sfido a limoni e arance!', url }); else { await navigator.clipboard.writeText(url); $('bManda').textContent = 'Link copiato'; setTimeout(() => $('bManda').textContent = 'Manda il link', 1800); } } catch (e) {} };
+      const url = indirizzo(c); $('codice').textContent = c; await caricaQr(); disegnaQr($('qr'), url); $('bManda').onclick = () => condividi($('bManda'), url);
       modo = 'attesa'; mostra('attesa');
     } catch (e) { guaio(e, creaSfida); }
   }
   async function entraSfida(c) {
-    try { await prepara(true); ospite = true; Rete.senti = ricevi; $('prepT').textContent = 'Cerco l\'avversario'; $('prepP').textContent = 'Codice ' + c; modo = 'attesa'; await Rete.entra(c, () => {}); } catch (e) { guaio(e, () => entraSfida(c)); }
+    try { await prepara(true); ospite = true; Rete.senti = ricevi; $('prepT').textContent = 'Cerco la partita'; $('prepP').textContent = 'Codice ' + c; modo = 'attesa'; S.codice = c; await Rete.entra(c, () => {}); } catch (e) { guaio(e, () => entraSfida(c)); }
   }
   function guaio(e, f) {
     if (e && e.titolo) return problema(e.titolo, e.testo, f);
     if (e && e.type === 'peer-unavailable') return problema('Sfida non trovata', 'Controlla il codice e che l\'altro telefono abbia ancora aperta la schermata con il QR.', f);
     problema('Non riesco a collegarvi', 'Mettete i due telefoni sulla stessa wifi e riprovate.', f);
   }
-  function ricevi(m) {
+  function ricevi(m, id) {
+    if (m.t === 'squadra' && ospite) return entraSala();
+    if (S.on) return riceviSquadra(m, id);
     if (m.t === 'persa') { if (modo === 'duello' || modo === 'attesa') problema('Collegamento perso', 'L\'altro telefono è uscito o ha perso la rete. Create una nuova sfida.', null); return; }
-    if (m.t === 'pieno') return problema('Sfida già piena', 'Stanno già giocando in due.', null);
+    if (m.t === 'pieno') return problema('Partita piena', 'Non c\'è più posto: hanno già tutti i giocatori.', null);
     if (m.t === 'ciao' && ospite) { mio = m.f === 'arancia' ? 'limone' : 'arancia'; Rete.manda({ t: 'eccomi' }); iniziaDuello(); }
     if (m.t === 'eccomi' && !ospite) { iniziaDuello(); nuovoRound(1); }
     if (m.t === 'round' && ospite) avviaRound(m.r | 0, m.p);
@@ -158,7 +164,115 @@
   }
   function rivincita() { iniziaDuello(); if (!ospite) nuovoRound(1); }
 
+  // --- squadre: il telefono che crea la partita fa da arbitro, tiene vite e punti e li manda a tutti ---
+  const FUORI = 6, SCUDO = 3, SIMILI = 17, ESTRANEO = 42, POSTI = 9;
+  const S = { on: false, io: 'io', codice: '', gente: new Map(), punti: { limone: 0, arancia: 0 }, minuti: 3, fine: 0, corso: false, ko: 0, arb: null, prova: null, ult: null };
+  const testo = (tag, t, cl) => { const e = document.createElement(tag); e.textContent = t; if (cl) e.className = cl; return e; };
+  const invia = (m) => ospite ? Rete.manda(m) : arbitro(m, 'io'), diffondi = (m) => { Rete.manda(m); riceviSquadra(m); };
+  function squadraFerma() { S.on = S.corso = false; S.gente.clear(); S.arb = null; S.prova = null; S.ult = null; Occhio.conMaglia = false; }
+  async function creaSquadra() {
+    try {
+      await prepara(true); ospite = false; S.on = true; S.io = 'io'; S.arb = { g: new Map(), corso: false }; Rete.senti = ricevi;
+      S.codice = await Rete.crea(id => Rete.mandaA(id, { t: 'squadra' }), POSTI); entraSala();
+    } catch (e) { guaio(e, creaSquadra); }
+  }
+  function entraSala() { S.on = true; modo = 'sala'; Occhio.conMaglia = true; caricaQr().then(() => disegnaQr($('qr2'), indirizzo(S.codice))).catch(() => {}); chiediMaglia(); }
+  function chiediMaglia() { modo = 'maglia'; eroi.visible = false; try { if (!$('nome').value) $('nome').value = localStorage.getItem('battaglia-nome') || ''; } catch (e) {} $('nomeErr').textContent = ''; mostra('maglia'); }
+  function fattaMaglia() {
+    const n = $('nome').value.trim().slice(0, 10); if (!n) { $('nomeErr').textContent = 'Scrivi prima il tuo nome.'; return $('nome').focus(); }
+    const f = Occhio.maglia(); if (!f) { $('nomeErr').textContent = 'La fotocamera non è ancora pronta. Riprova fra un attimo.'; return; }
+    try { localStorage.setItem('battaglia-nome', n); } catch (e) {} $('nome').blur(); invia({ t: 'entro', n, s: f }); mostraSala();
+  }
+  // colore della maglia da mostrare in sala
+  function tinta(s) { const [L, a, b] = s.reduce((m, c) => c[3] > m[3] ? c : m), k = (Math.max(0, L) + 14) / 65; return `lab(${Math.max(12, L)}% ${a * k} ${b * k})`; }
+  function mostraSala() {
+    W.pulisci(); via(bicchieri); W.arma.visible = false; attivo = false; $('conto').textContent = ''; $('dolore').style.opacity = 0; modo = 'sala'; disegnaSala(); mostra('sala');
+  }
+  function disegnaSala() {
+    $('codice2').textContent = S.codice; const gg = [...S.gente.values()], io = S.gente.get(S.io);
+    for (const f of ['limone', 'arancia']) { const l = $('sq-' + f); l.textContent = ''; for (const g of gg.filter(g => g.f === f)) { const d = testo('li', ''), p = document.createElement('i'); p.style.background = tinta(g.s); d.append(p, testo('span', g.n)); if (g.id === S.io) d.className = 'io'; l.append(d); } if (!l.children.length) l.append(testo('li', 'Nessuno', 'vuota')); }
+    const copp = []; gg.forEach((a, i) => gg.slice(i + 1).forEach(b => { if (Occhio.differenza(a.s, b.s) < SIMILI) copp.push(a.n + ' e ' + b.n); }));
+    const n = $('salaNota'), pronti = ['limone', 'arancia'].every(f => gg.some(g => g.f === f)); n.classList.toggle('allarme', !!copp.length);
+    n.textContent = copp.length ? copp.slice(0, 2).join(', ') + ': maglie troppo simili, il gioco vi confonde. Uno metta qualcosa di colore vivo e la rifaccia.' : S.corso ? 'Stanno giocando: entri alla prossima partita.' : !pronti ? 'Serve almeno un giocatore per squadra.' : ospite ? 'Aspetta il via di chi ha creato la partita.' : 'Quando ci siete tutti, dai il via.';
+    $('bVia').style.display = $('durata').style.display = ospite ? 'none' : ''; $('bVia').disabled = !pronti || S.corso; $('bCambia').disabled = !io; [...$('durata').children].forEach(b => b.classList.toggle('giallo', +b.dataset.min === S.minuti));
+  }
+
+  // arbitro (solo sul telefono che ha creato la partita)
+  const pubblica = () => diffondi({ t: 'sala', corso: S.arb.corso, g: [...S.arb.g.values()].map(({ id, n, f, s }) => ({ id, n, f, s })) });
+  const firmaOk = (s) => Array.isArray(s) && s.length > 0 && s.length < 4 && s.every(c => Array.isArray(c) && c.length === 4 && c.every(Number.isFinite));
+  function arbitro(m, id) {
+    const A = S.arb, p = A.g.get(id), ora = performance.now(); if (!A) return;
+    if (m.t === 'entro' && firmaOk(m.s)) {
+      const n = String(m.n || 'Senza nome').slice(0, 10), q = { limone: 0, arancia: 0 }; A.g.forEach(g => q[g.f]++);
+      if (p) { p.n = n; p.s = m.s; } else A.g.set(id, { id, n, s: m.s, f: q.arancia < q.limone ? 'arancia' : 'limone', gioca: false }); if (id !== 'io') Rete.mandaA(id, { t: 'tu', id }); pubblica();
+    }
+    if (m.t === 'uscito') { if (!p) return; A.g.delete(id); pubblica(); if (A.corso) { const v = [...A.g.values()].filter(g => g.gioca); if (!['limone', 'arancia'].every(f => v.some(g => g.f === f))) chiudiSquadre(); } }
+    if (m.t === 'cambio' && p && !A.corso) { p.f = altro(p.f); pubblica(); }
+    if (!A.corso || !p || !p.gioca || ora < A.inizio) return;
+    if (m.t === 'spremuta' && p.vita > 0) { p.vita = Math.min(100, p.vita + 25); diffondi({ t: 'vita', a: id, v: p.vita }); }
+    if (m.t === 'colpo' && p.vita > 0) {
+      const a = A.g.get(m.a); if (!a || !a.gioca || a.f === p.f || a.vita <= 0 || ora < a.scudo) return;
+      a.vita = Math.max(0, a.vita - (DANNO[m.z] || DANNO.corpo)); diffondi({ t: 'preso', da: id, a: a.id, v: a.vita });
+      if (!a.vita) { A.punti[p.f]++; p.ko++; diffondi({ t: 'ko', da: id, a: a.id, p: A.punti, ko: p.ko }); dopo(FUORI * 1000, () => { if (!A.corso || !A.g.has(a.id)) return; a.vita = 100; a.scudo = performance.now() + SCUDO * 1000; diffondi({ t: 'rientro', a: a.id }); }); }
+    }
+  }
+  function viaSquadre() {
+    const A = S.arb; if (A.corso) return; scorda(); A.corso = true; A.punti = { limone: 0, arancia: 0 }; A.inizio = performance.now() + 3900; A.g.forEach(g => Object.assign(g, { gioca: true, vita: 100, ko: 0, scudo: 0 }));
+    pubblica(); diffondi({ t: 'via', sec: S.minuti * 60, in: [...A.g.keys()] });
+  }
+  function chiudiSquadre() { const A = S.arb; if (!A || !A.corso) return; A.corso = false; scorda(); diffondi({ t: 'finita', p: A.punti, c: [...A.g.values()].filter(g => g.gioca).map(g => ({ id: g.id, n: g.n, f: g.f, ko: g.ko })).sort((a, b) => b.ko - a.ko) }); A.g.forEach(g => g.gioca = false); pubblica(); }
+
+  // tutti i telefoni
+  function riceviSquadra(m, id) {
+    if (!ospite && id) return arbitro(m, id);
+    if (m.t === 'persa') return problema('Partita chiusa', 'Si è perso il collegamento con il telefono che ha creato la partita.', null);
+    if (m.t === 'pieno') return problema('Partita piena', 'Non c\'è più posto in questa partita.', null);
+    if (m.t === 'tu') S.io = m.id;
+    if (m.t === 'sala') { S.gente = new Map(m.g.map(g => [g.id, g])); S.corso = m.corso; const io = S.gente.get(S.io); if (io && modo !== 'squadra') mio = io.f; if (modo === 'sala') disegnaSala(); }
+    if (m.t === 'via' && m.in.includes(S.io)) {
+      scorda(); mio = S.gente.get(S.io).f; S.punti = { limone: 0, arancia: 0 }; S.ko = 0; S.fine = 0; modo = 'squadra'; campo(); $('fuori').classList.remove('su'); vitaLui = 100; pieno(); tabellone(m.sec); Occhio.parti(); avviso('Squadra ' + NOME[mio].toLowerCase(), 1000);
+      dopo(1000, () => conta(() => { attivo = true; S.fine = performance.now() + m.sec * 1000; prossimoB = performance.now() / 1000 + 20; if (!ospite) dopo(m.sec * 1000, chiudiSquadre); }));
+    }
+    if (modo !== 'squadra') return;
+    const nome = (i) => (S.gente.get(i) || { n: 'qualcuno' }).n, mia = m.a === S.io;
+    if (m.t === 'preso' && mia) { subisci(vita - m.v, altro(mio)); vita = m.v; hud(); }
+    if (m.t === 'vita' && mia) { vita = m.v; hud(); }
+    if (m.t === 'ko') {
+      S.punti = m.p; if (m.da === S.io) { S.ko = m.ko; pop(nome(m.a) + ' fuori!', 'rossa'); Suoni.vita(); } tabellone();
+      const r = testo('div', nome(m.da) + ' ha spremuto ' + nome(m.a)); $('cronaca').prepend(r); while ($('cronaca').children.length > 3) $('cronaca').lastChild.remove(); setTimeout(() => r.remove(), 5000);
+      if (mia) { attivo = false; premuto = false; $('fuoriT').textContent = nome(m.da) + ' ti ha spremuto!'; $('fuori').classList.add('su'); Suoni.perso(); let n = FUORI; const g = () => { $('fuoriN').textContent = Math.max(1, n--); if (n > 0) dopo(1000, g); }; g(); }
+    }
+    if (m.t === 'rientro' && mia) { $('fuori').classList.remove('su'); $('dolore').style.opacity = 0; pieno(); attivo = true; avviso('Sei di nuovo in gioco!'); Suoni.conto(true); }
+    if (m.t === 'finita') {
+      attivo = false; premuto = false; scorda(); $('fuori').classList.remove('su'); S.punti = m.p; tabellone(0); const a = m.p[mio], b = m.p[altro(mio)], vinto = a >= b; a > b ? Suoni.vinto() : Suoni.perso(); faccia(vinto);
+      $('fineT').textContent = a === b ? 'Pareggio!' : vinto ? 'Avete vinto!' : 'Spremuti!'; $('fineP').textContent = a === b ? 'Stessi punti: serve la bella.' : 'Vincono ' + ((a > b) === (mio === 'limone') ? 'i limoni.' : 'le arance.');
+      dati(a + ' : ' + b, 'squadre', S.ko, 'KO tuoi', prec(), 'precisione'); m.c.slice(0, 6).forEach(g => { const r = testo('li', ''), i = document.createElement('img'); i.src = FACCE[g.f]; i.alt = NOME[g.f]; r.append(i, testo('span', g.n), testo('b', g.ko)); if (g.id === S.io) r.className = 'io'; $('classifica').append(r); });
+      $('bAncora').textContent = 'Torna in sala'; dopo(900, () => mostra('fine'));
+    }
+  }
+  function tabellone(sec) {
+    const r = sec !== undefined ? sec : S.fine ? Math.max(0, Math.ceil((S.fine - performance.now()) / 1000)) : 0, k = S.punti[mio] + ' : ' + S.punti[altro(mio)] + '|' + r + '|' + S.ko; if (k === S.tab) return; S.tab = k;
+    $('centro').textContent = S.punti[mio] + ' : ' + S.punti[altro(mio)]; $('centro').append(testo('small', Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'))); $('ondata').textContent = S.ko + ' KO'; if (sec === undefined && r <= 5 && r > 0) Suoni.conto();
+  }
+  // chi c'è nel mirino: confronta la maglia vista con quelle registrate
+  function bersaglio() {
+    const a = Occhio.bersaglio(); if (!a) return null; if (S.ult && S.ult.a === a) return S.ult; let r = { a, z: a.zona, g: null, amico: false };
+    if (a.firma) {
+      const l = [...S.gente.values()].filter(g => g.id !== S.io).map(g => ({ g, d: Occhio.differenza(a.firma, g.s) })).sort((x, y) => x.d - y.d), io = S.gente.get(S.io);
+      if (l[0] && l[0].d < ESTRANEO) { let s = l[0]; const nem = l.find(x => x.g.f !== mio); if (s.g.f === mio && nem && nem.d - s.d < 2.5) s = nem; r.g = s.g; r.amico = s.g.f === mio; }
+    }
+    return S.ult = r;
+  }
+  function tiraSquadra() {
+    const b = bersaglio(), ok = b && b.g && !b.amico, d = W.avanti(b ? 3.2 : 9); if (!b) d.y -= 1.2;
+    if (ok) { presi++; if (b.z === 'testa') teste++; segno(); pop(b.z === 'testa' ? 'In testa!' : ciac(), b.z === 'testa' ? 'rossa' : ''); invia({ t: 'colpo', a: b.g.id, z: b.z }); } else if (b) pop(b.amico ? 'È dei tuoi!' : 'Non lo riconosco', 'bianca');
+    serie(!!ok); W.tira(mio, d, p => { if (b) { W.schizzo(p, mio, b.z === 'testa' ? 1.1 : 0.85); Suoni.ciac(); } });
+  }
+  function passoSquadra(m) { const b = attivo ? bersaglio() : null, n = b && b.g; m.toggle('ok', !!n && !b.amico && b.z === 'corpo'); m.toggle('testa', !!n && !b.amico && b.z === 'testa'); m.toggle('amico', !!n && b.amico); const t = n ? b.g.n : ''; if ($('chi').textContent !== t) $('chi').textContent = t; $('chi').classList.toggle('amico', !!n && b.amico); if (S.fine && modo === 'squadra' && S.corso) tabellone(); }
+
   // --- comandi ---
+  $('bSquadra').onclick = creaSquadra; $('bMaglia').onclick = fattaMaglia; $('bRifai').onclick = chiediMaglia; $('bCambia').onclick = () => invia({ t: 'cambio' }); $('bVia').onclick = viaSquadre; $('bManda2').onclick = () => condividi($('bManda2'), indirizzo(S.codice));
+  $('durata').querySelectorAll('button').forEach(b => b.onclick = () => { S.minuti = +b.dataset.min; disegnaSala(); });
   $('bSfida').onclick = () => { scelta = 'sfida'; $('sceltaNota').textContent = 'L\'avversario avrà gli altri.'; mostra('scelta'); };
   $('bSolo').onclick = () => { scelta = 'solo'; $('sceltaNota').textContent = 'I nemici saranno gli altri.'; mostra('scelta'); };
   $('bCome').onclick = () => mostra('come'); $('bCodice').onclick = () => mostra('unisciti');
@@ -166,9 +280,9 @@
   $('bEntra').onclick = entra; $('campo').onkeydown = e => { if (e.key === 'Enter') entra(); };
   document.querySelectorAll('[data-vai]').forEach(b => b.onclick = () => mostra(b.dataset.vai));
   document.querySelectorAll('[data-frutto]').forEach(b => b.onclick = () => { mio = b.dataset.frutto; scelta === 'solo' ? solo() : creaSfida(); });
-  for (const i of ['bAnnulla', 'probM', 'bMenu', 'esci']) $(i).onclick = menu;
+  for (const i of ['bAnnulla', 'probM', 'bMenu', 'esci', 'bEsciM', 'bEsciS']) $(i).onclick = menu;
   $('probB').onclick = () => riprova && riprova();
-  $('bAncora').onclick = () => { if (modo === 'solo') { W.pulisci(); via(nemici); via(bicchieri); palle.length = 0; return solo(); } prontoIo = true; Rete.manda({ t: 'ancora' }); if (prontoLui) rivincita(); else { $('fineP').textContent = 'Aspetto l\'avversario…'; } };
+  $('bAncora').onclick = () => { if (modo === 'squadra') return mostraSala(); if (modo === 'solo') { W.pulisci(); via(nemici); via(bicchieri); palle.length = 0; return solo(); } prontoIo = true; Rete.manda({ t: 'ancora' }); if (prontoLui) rivincita(); else { $('fineP').textContent = 'Aspetto l\'avversario…'; } };
   $('spara').addEventListener('pointerdown', e => { e.preventDefault(); premuto = true; Suoni.sblocca(); tira(); }); for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => premuto = false);
   $('ricarica').addEventListener('pointerdown', e => { e.preventDefault(); ricarica(); });
   addEventListener('keydown', e => { if (e.code === 'Space' && attivo) { e.preventDefault(); tira(); } });
@@ -180,15 +294,15 @@
   function ciclo(ora) {
     requestAnimationFrame(ciclo); const dt = Math.min(0.05, (ora - prima) / 1000); prima = ora; const t = ora / 1000;
     if (modo === 'menu') passoMenu(dt);
-    else if (modo === 'solo' || modo === 'duello') {
+    else if (modo === 'solo' || modo === 'duello' || modo === 'squadra') {
       if (ricaricando && performance.now() > ricaricando) { ricaricando = 0; colpi = COLPI; hud(); $('ricarica').classList.remove('gira'); } else if (ricaricando) spicchi(Math.max(colpi, Math.floor((1 - (ricaricando - performance.now()) / RICARICA) * COLPI)));
       if (premuto && attivo && colpi) tira(); passoBicchieri(dt, t); passoNemici(dt, t);
-      const m = $('mirino').classList; if (modo === 'duello') { const z = Occhio.zona(); m.toggle('ok', z === 'corpo'); m.toggle('testa', z === 'testa'); } else { m.remove('testa'); m.toggle('ok', nemici.some(n => !n.ko && nelMirino(n.o.position, n.r)) || bicchieri.some(b => nelMirino(b.o.position, 0.3))); }
+      const m = $('mirino').classList; m.toggle('amico', false); if (modo === 'duello') { const z = Occhio.zona(); m.toggle('ok', z === 'corpo'); m.toggle('testa', z === 'testa'); } else if (modo === 'squadra') passoSquadra(m); else { m.remove('testa'); m.toggle('ok', nemici.some(n => !n.ko && nelMirino(n.o.position, n.r)) || bicchieri.some(b => nelMirino(b.o.position, 0.3))); }
     }
     W.passo(dt);
   }
   requestAnimationFrame(ciclo);
-  if (location.hostname === 'localhost') window.__prova = { nemici, bicchieri, cura() { vita = 90; }, get s() { return { modo, attivo, vita, vitaLui, colpi, round, punti, punteggio, ond, mio, ospite, tirati, presi }; }, mira(o) { const p = o.position; W.guarda(Math.atan2(-p.x, -p.z), Math.atan2(p.y, Math.hypot(p.x, p.z))); }, tira };
+  if (location.hostname === 'localhost') window.__prova = { S, bersaglio, nemici, bicchieri, cura() { vita = 90; }, get s() { return { modo, attivo, vita, vitaLui, colpi, round, punti, punteggio, ond, mio, ospite, tirati, presi }; }, mira(o) { const p = o.position; W.guarda(Math.atan2(-p.x, -p.z), Math.atan2(p.y, Math.hypot(p.x, p.z))); }, tira };
 
   scriviRecord();
   const link = new URLSearchParams(location.search).get('sfida');

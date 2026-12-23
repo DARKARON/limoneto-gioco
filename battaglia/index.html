@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="icona-192.png">
-<link rel="stylesheet" href="stile.css?v=4">
+<link rel="stylesheet" href="stile.css?v=6">
 </head>
 <body class="inmenu">
 <div id="sfondo"><i class="a"></i><i class="z"></i><i class="l"></i></div>
@@ -29,8 +29,11 @@
     <div class="gioc lui" id="pLui"><img class="ritratto" id="fLui" alt=""><div><div class="nome">Avversario</div><div class="vita"><u id="scLui"></u><i id="vitaLui"></i></div><div class="stelle" id="stLui"><s></s><s></s></div></div></div>
     <div id="ondata" class="num"></div>
   </div>
+  <div id="fuori"><p id="fuoriT" class="num"></p><b id="fuoriN" class="num"></b><p>Torna alla tua base, rientri tra poco</p></div>
   <button id="esci" aria-label="Esci dalla partita">×</button>
   <div id="mirino"><svg viewBox="0 0 96 96" fill="none" stroke-linecap="round"><g class="f"><circle cx="48" cy="48" r="28"/><path d="M48 8v18M48 70v18M8 48h18M70 48h18"/><path d="M48 48h.1"/></g><g class="s"><circle cx="48" cy="48" r="28"/><path d="M48 8v18M48 70v18M8 48h18M70 48h18"/><path d="M48 48h.1"/></g></svg></div>
+  <div id="chi"></div>
+  <div id="cronaca"></div>
   <div id="fila"><b></b>di fila!</div>
   <div id="avviso" role="status"></div>
   <div id="conto"></div>
@@ -47,6 +50,7 @@
   <div id="palco"><img id="logo" src="logo.png" alt="SuperEtnaFood, azienda agricola etnea"></div>
   <div class="giu">
     <button class="giallo grande" id="bSfida"><svg viewBox="0 0 52 52" fill="#fff" stroke="#0b2415" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="9" width="17" height="31" rx="4" transform="rotate(-10 13 24)"/><rect x="30" y="9" width="17" height="31" rx="4" transform="rotate(10 39 24)"/><path d="M27 12l-5 13h8l-5 14" fill="none"/></svg><span>Sfida un amico<small>Due telefoni, testa a testa</small></span></button>
+    <button class="lime grande" id="bSquadra"><svg viewBox="0 0 52 52" fill="#fff" stroke="#0b2415" stroke-width="4" stroke-linejoin="round"><circle cx="13" cy="17" r="6"/><circle cx="39" cy="17" r="6"/><path d="M3 42c0-9 4-14 10-14s10 5 10 14zM29 42c0-9 4-14 10-14s10 5 10 14z"/><circle cx="26" cy="14" r="7" fill="#ffdc2e"/><path fill="#ffdc2e" d="M14 46c0-13 5-20 12-20s12 7 12 20z"/></svg><span>Gioca in squadra<small>Limoni contro arance, fino a 10</small></span></button>
     <button class="arancio grande" id="bSolo"><svg viewBox="0 0 52 52" fill="#fff" stroke="#0b2415" stroke-width="4" stroke-linecap="round"><circle cx="26" cy="26" r="16"/><circle cx="26" cy="26" r="6" fill="#ff3b30"/><path d="M26 3v10M26 39v10M3 26h10M39 26h10"/></svg><span>Gioca da solo<small id="record">Resisti alle ondate</small></span></button>
     <div class="coppia"><button class="piccolo" id="bCodice">Ho un codice</button><button class="piccolo" id="bCome">Come si gioca</button></div>
     <a href="../">Torna al limoneto</a>
@@ -56,12 +60,13 @@
 <section class="schermo pieno" id="come">
   <h2>Come si gioca</h2>
   <ul>
-    <li>Servono due telefoni, uno a testa. Va bene un Android contro un iPhone.</li>
-    <li>Uno crea la sfida, l'altro inquadra il QR. Meglio se siete sulla stessa wifi.</li>
-    <li>Inquadra l'avversario: quando il mirino diventa giallo sei sul corpo, rosso sulla testa. Tira.</li>
-    <li>Per difenderti nasconditi: dietro una porta o un muretto non ti prendono.</li>
-    <li>Se passa un bicchiere di spremuta, colpiscilo: ridà vita.</li>
-    <li>Conta chiunque stia nel mirino, quindi giocate solo voi due nella stanza.</li>
+    <li>Un telefono a testa, Android o iPhone. Uno crea la partita, gli altri inquadrano il QR. Meglio tutti sulla stessa wifi.</li>
+    <li>Punta l'avversario: mirino giallo sul corpo, rosso sulla testa. Tira!</li>
+    <li>Per difenderti nasconditi dietro una porta o un muretto.</li>
+    <li>Colpisci il bicchiere di spremuta: ridà vita.</li>
+    <li>In squadra il gioco ti riconosce dalla maglia: mettetevi colori vivi e diversi. Mirino azzurro vuol dire compagno.</li>
+    <li>In squadra, se ti spremono stai fuori 6 secondi. Vince chi ne spreme di più.</li>
+    <li>Nella sfida a due conta chiunque stia nel mirino.</li>
     <li>Guardate dove mettete i piedi: niente scale, balconi o strada.</li>
   </ul>
   <button class="giallo" data-vai="menu">Ho capito</button>
@@ -75,8 +80,8 @@
 </section>
 
 <section class="schermo pieno" id="unisciti">
-  <h2>Entra nella sfida</h2>
-  <p>Scrivi il codice di 4 lettere che vedi sul telefono dell'avversario.</p>
+  <h2>Entra nella partita</h2>
+  <p>Scrivi il codice di 4 lettere che vedi sul telefono di chi ha creato la partita.</p>
   <input id="campo" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Codice della sfida">
   <button class="giallo" id="bEntra">Entra</button>
   <button class="piccolo" data-vai="menu">Indietro</button>
@@ -94,6 +99,22 @@
   <button class="piccolo" id="bAnnulla">Annulla</button>
 </section>
 
+<section class="schermo" id="maglia">
+  <div class="carta"><h2>Inquadra la tua maglia</h2><p>Avvicina la fotocamera al petto finché la maglia riempie il riquadro. Dal colore il gioco capisce chi sei.</p></div>
+  <div id="riquadro"></div>
+  <div class="carta"><input id="nome" maxlength="10" placeholder="Il tuo nome" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Il tuo nome"><p id="nomeErr" role="status"></p><button class="giallo" id="bMaglia">Questa è la mia maglia</button><button class="piccolo" id="bEsciM">Esci</button></div>
+</section>
+
+<section class="schermo pieno" id="sala">
+  <div class="invito"><div id="qr2"></div><div><p>Fate entrare gli altri</p><div id="codice2" class="num"></div><button class="piccolo" id="bManda2">Manda il link</button></div></div>
+  <div class="squadre"><div class="giallo"><h3 class="num">Limoni</h3><ul id="sq-limone"></ul></div><div class="arancio"><h3 class="num">Arance</h3><ul id="sq-arancia"></ul></div></div>
+  <p id="salaNota" role="status"></p>
+  <div class="coppia"><button class="piccolo" id="bCambia">Cambia squadra</button><button class="piccolo" id="bRifai">Rifai la maglia</button></div>
+  <div id="durata"><button class="piccolo" data-min="3">3 minuti</button><button class="piccolo" data-min="5">5 minuti</button><button class="piccolo" data-min="10">10 minuti</button></div>
+  <button class="lime" id="bVia">Via alla battaglia!</button>
+  <button class="piccolo" id="bEsciS">Esci</button>
+</section>
+
 <section class="schermo pieno" id="problema">
   <h2 id="probT"></h2><p id="probP"></p>
   <button class="giallo" id="probB">Riprova</button><button class="piccolo" id="probM">Torna al menu</button>
@@ -103,6 +124,7 @@
   <img id="fineF" alt="">
   <h1 id="fineT"></h1><p id="fineP"></p>
   <div class="dati"><div><b id="d1"></b><span id="e1"></span></div><div><b id="d2"></b><span id="e2"></span></div><div><b id="d3"></b><span id="e3"></span></div></div>
+  <ul id="classifica"></ul>
   <button class="giallo" id="bAncora">Rivincita</button>
   <button class="piccolo" id="bMenu">Torna al menu</button>
 </section>
@@ -114,10 +136,10 @@ function guasto(t){var m=document.querySelector('#menu .giu');if(!m||document.ge
 addEventListener('error',function(e){guasto('Il gioco non è partito: '+(e.message||('file mancante '+((e.target&&(e.target.src||e.target.href))||''))))},true);
 </script>
 <script src="libs/three.min.js"></script>
-<script src="mondo.js?v=4"></script>
-<script src="suoni.js?v=2"></script>
-<script src="occhio.js?v=2"></script>
-<script src="rete.js?v=2"></script>
-<script src="gioco.js?v=4"></script>
+<script src="mondo.js?v=5"></script>
+<script src="suoni.js?v=5"></script>
+<script src="occhio.js?v=5"></script>
+<script src="rete.js?v=5"></script>
+<script src="gioco.js?v=6"></script>
 </body>
 </html>
